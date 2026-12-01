@@ -1,0 +1,58 @@
+{
+  "created_utc": "2026-12-01T10:24:49.941120+00:00",
+  "scenarios": [
+    "scenarios_v2/K01_canbang_50_50_thua",
+    "scenarios_v2/K03_canbang_50_50_satnguong",
+    "scenarios_v2/K05_lechvua_70_30_vua",
+    "scenarios_v2/K07_lechmanh_85_15_satnguong",
+    "scenarios_v2/K09_daochieu_70_30_vua",
+    "scenarios_v2/K11_dotbien_trucchinh_70_30_vua"
+  ],
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "strategies": [
+    "fixed",
+    "proportional",
+    "fuzzy_v1",
+    "fuzzy_v2"
+  ],
+  "workers": 8,
+  "fixed_green_seconds": 30,
+  "yellow_seconds": 3,
+  "all_red_seconds": 2,
+  "step_length_seconds": 1.0,
+  "sensor_length_meters": 80.0,
+  "fuzzy_queue_universe": [
+    0.0,
+    60.0
+  ],
+  "fuzzy_membership_knots": {
+    "Low": [
+      0,
+      0,
+      12
+    ],
+    "Medium": [
+      0,
+      12,
+      28
+    ],
+    "High": [
+      12,
+      28,
+      60,
+      60
+    ]
+  },
+  "v2_activity_queue": 12.0,
+  "queue_sampling_interval_seconds": 1.0,
+  "max_sim_time_seconds": 15000,
+  "proportional_formula": "clamp(10, 60, 60 * own_queue / (own_queue + other_queue)); 10 when both queues are zero",
+  "average_delay_metric": "mean SUMO tripinfo timeLoss over completed trips",
+  "depart_delay_metric": "mean SUMO tripinfo departDelay over completed trips",
+  "max_wait_metric": "maximum SUMO tripinfo waitingTime over completed trips",
+  "max_queue_metric": "maximum sum of halting vehicles over the full approach of either dominant phase (zone_length_meters=None via count_halting_vehicles), sampled every simulation step (short junction fragments plus upstream approach lanes); controller input uses L=80.0 m"
+}

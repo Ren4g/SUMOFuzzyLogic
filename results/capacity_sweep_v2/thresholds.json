@@ -1,0 +1,103 @@
+{
+  "created_utc": "2026-12-01T06:23:28.184133+00:00",
+  "network": "sumo/4huong3lan/intersection2.net.xml",
+  "base_total_vph": 2000.0,
+  "signal_timing": "fixed: 30s main green, 3s yellow, 2s all_red (via set_fixed_timing; network tlLogic has 8 phases with 6s protected left)",
+  "step_length_seconds": 1.0,
+  "demand_end_seconds": 3600,
+  "max_sim_time_seconds": 15000,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "threshold_rule": "Linear interpolation of the first demand level where 10-seed mean timeLoss reaches 1.75 * mean timeLoss at 30% of baseline",
+  "thresholds": {
+    "50_50": {
+      "delay_at_30pct_seconds": 21.090082508758194,
+      "target_delay_seconds": 36.90764439032684,
+      "bracket_low_pct": 210.0,
+      "bracket_low_delay": 33.7553918235961,
+      "bracket_high_pct": 230.0,
+      "bracket_high_delay": 45.844032359913115,
+      "threshold_percent_of_baseline": 215.21523087275307,
+      "threshold_vph": 4304.304617455062,
+      "load_levels_vph": {
+        "sparse_40pct": 1721.7218469820248,
+        "moderate_70pct": 3013.013232218543,
+        "near_threshold_100pct": 4304.304617455062,
+        "overload_120pct": 5165.165540946074
+      },
+      "load_levels_pct_of_baseline": {
+        "sparse_40pct": 86.08609234910124,
+        "moderate_70pct": 150.65066161092713,
+        "near_threshold_100pct": 215.21523087275307,
+        "overload_120pct": 258.2582770473037
+      },
+      "split_type": "50_50",
+      "label": "Cân bằng 50/50",
+      "main_share_pct": 50,
+      "minor_share_pct": 50
+    },
+    "70_30": {
+      "delay_at_30pct_seconds": 20.99871534291865,
+      "target_delay_seconds": 36.74775185010764,
+      "bracket_low_pct": 150.0,
+      "bracket_low_delay": 30.252458030501014,
+      "bracket_high_pct": 170.0,
+      "bracket_high_delay": 46.11353941565704,
+      "threshold_percent_of_baseline": 158.1902282219993,
+      "threshold_vph": 3163.8045644399854,
+      "load_levels_vph": {
+        "sparse_40pct": 1265.5218257759943,
+        "moderate_70pct": 2214.6631951079894,
+        "near_threshold_100pct": 3163.8045644399854,
+        "overload_120pct": 3796.565477327982
+      },
+      "load_levels_pct_of_baseline": {
+        "sparse_40pct": 63.27609128879972,
+        "moderate_70pct": 110.7331597553995,
+        "near_threshold_100pct": 158.1902282219993,
+        "overload_120pct": 189.82827386639914
+      },
+      "split_type": "70_30",
+      "label": "Lệch vừa 70/30",
+      "main_share_pct": 70,
+      "minor_share_pct": 30
+    },
+    "85_15": {
+      "delay_at_30pct_seconds": 21.789409084434382,
+      "target_delay_seconds": 38.131465897760165,
+      "bracket_low_pct": 110.0,
+      "bracket_low_delay": 27.159783515024408,
+      "bracket_high_pct": 130.0,
+      "bracket_high_delay": 38.5793346419304,
+      "threshold_percent_of_baseline": 129.21561059766177,
+      "threshold_vph": 2584.3122119532354,
+      "load_levels_vph": {
+        "sparse_40pct": 1033.7248847812941,
+        "moderate_70pct": 1809.0185483672647,
+        "near_threshold_100pct": 2584.3122119532354,
+        "overload_120pct": 3101.1746543438826
+      },
+      "load_levels_pct_of_baseline": {
+        "sparse_40pct": 51.686244239064706,
+        "moderate_70pct": 90.45092741836324,
+        "near_threshold_100pct": 129.21561059766177,
+        "overload_120pct": 155.05873271719412
+      },
+      "split_type": "85_15",
+      "label": "Lệch mạnh 85/15",
+      "main_share_pct": 85,
+      "minor_share_pct": 15
+    }
+  },
+  "near_threshold_update": "Raised Sát ngưỡng from 90% to 100% of each split's threshold (Step A) because 90% was too easy for fixed timing (<1.3x sparse delay on 50/50 and 70/30)."
+}

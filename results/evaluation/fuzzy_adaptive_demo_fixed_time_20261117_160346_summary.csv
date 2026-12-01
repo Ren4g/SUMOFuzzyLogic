@@ -1,0 +1,2 @@
+controller,run_id,scenario,seed,vehicle_count,avg_travel_time,avg_waiting_time,avg_time_loss,avg_route_length,throughput_vehicles_per_hour
+fixed_time,20261117_160346,fuzzy_adaptive_demo,1,4644,14.86068044788975,6.260357450473729,8.771507321274763,83.195,4411.769362712759

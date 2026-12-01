@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<routes>
+  <vType id="car" length="5" accel="2.6" decel="4.5" maxSpeed="13.89"/>
+  <flow id="b_thang" type="car" from="bottom0A0" to="A0top0" begin="0" end="3600" departLane="best" period="exp(0.087500000000)"/>
+  <flow id="b_trai" type="car" from="bottom0A0" to="A0left0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="b_phai" type="car" from="bottom0A0" to="A0right0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="t_thang" type="car" from="top0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.087500000000)"/>
+  <flow id="t_trai" type="car" from="top0A0" to="A0right0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="t_phai" type="car" from="top0A0" to="A0left0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="l_thang" type="car" from="left0A0" to="A0right0" begin="0" end="3600" departLane="best" period="exp(0.087500000000)"/>
+  <flow id="l_trai" type="car" from="left0A0" to="A0top0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="l_phai" type="car" from="left0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="r_thang" type="car" from="right0A0" to="A0left0" begin="0" end="3600" departLane="best" period="exp(0.087500000000)"/>
+  <flow id="r_trai" type="car" from="right0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+  <flow id="r_phai" type="car" from="right0A0" to="A0top0" begin="0" end="3600" departLane="best" period="exp(0.018750000000)"/>
+</routes>

@@ -1,0 +1,2 @@
+controller,run_id,scenario,seed,vehicle_count,avg_travel_time,avg_waiting_time,avg_time_loss,avg_route_length,throughput_vehicles_per_hour
+fixed_time,20261117_155412,4huong2lan,1,600,21.154333333333334,8.668833333333334,14.92125,78.77916666666667,2129.5474711623783

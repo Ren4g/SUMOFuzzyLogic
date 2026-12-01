@@ -1,0 +1,4 @@
+split_type,label,base_total_vph,delay_at_30pct_seconds,target_delay_1_75x_seconds,threshold_percent_of_baseline,threshold_vph,sparse_40pct_vph,moderate_70pct_vph,near_threshold_100pct_vph,overload_120pct_vph
+50_50,Cân bằng 50/50,2000.0,21.0901,36.9076,215.2152,4304.3,1721.72,3013.01,4304.3,5165.17
+70_30,Lệch vừa 70/30,2000.0,20.9987,36.7478,158.1902,3163.8,1265.52,2214.66,3163.8,3796.57
+85_15,Lệch mạnh 85/15,2000.0,21.7894,38.1315,129.2156,2584.31,1033.72,1809.02,2584.31,3101.17
