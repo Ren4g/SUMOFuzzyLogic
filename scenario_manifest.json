@@ -1,0 +1,881 @@
+{
+  "schema_version": "2.1",
+  "created_utc": "2026-12-01T06:48:32.987064+00:00",
+  "locked": true,
+  "load_level_revision": "Step A: Sát ngưỡng raised from 90% to 100% of each split's threshold (mức 90% quá dễ với đèn cố định, nâng lên 100% trước khi chạy bất kỳ bộ điều khiển nào); KXX files renamed to descriptive names.",
+  "network": {
+    "source": "sumo/4huong3lan/intersection2.net.xml",
+    "scenario_copy": "sumo/scenarios_v2/intersection2.net.xml",
+    "sha256": "6bcd05555ebd594e5a1d284fbf5ec2eb53c7feaeac0f08c312b1e1fad61763bf"
+  },
+  "simulation": {
+    "step_length_seconds": 1.0,
+    "demand_end_seconds": 3600,
+    "max_sim_time_seconds": 15000,
+    "fixed_signal_timing": "30s main green, 3s yellow, 2s all_red via set_fixed_timing"
+  },
+  "seed_policy": {
+    "tuning_seeds": [
+      1,
+      2,
+      3
+    ],
+    "evaluation_seeds": [
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110
+    ],
+    "disjoint_verified": true,
+    "note": "Tuning/design selection uses TRAIN scenarios only (seeds 1..3). TEST scenarios run once at final evaluation (seeds 101..110). STRESS (K13) reported separately."
+  },
+  "thresholds_reference": {
+    "source_file": "results/capacity_sweep_v2/thresholds.json",
+    "base_total_vph": 2000.0,
+    "rule": "Linear interpolation of the first demand level where 10-seed mean timeLoss reaches 1.75 * mean timeLoss at 30% of baseline",
+    "values_vph": {
+      "50_50": 4304.3046,
+      "70_30": 3163.8046,
+      "85_15": 2584.3122
+    }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "K01",
+      "scenario_name": "K01_canbang_50_50_thua",
+      "role": "train",
+      "split_type": "50_50",
+      "load_level": "Thưa (40% ngưỡng)",
+      "threshold_vph_used": 4304.3046,
+      "expected_total_vehicles": 1721.72,
+      "route_file": "sumo/scenarios_v2/K01_canbang_50_50_thua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K01_canbang_50_50_thua.sumocfg",
+      "route_sha256": "217c97e293854b35a03d0f16ed64a4af04a862fbe48f26da4df1f80da081402e",
+      "config_sha256": "867c5877421206c588d77d03b3c4119dc2dcbfd6d1bb8087960003b224a04695",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "sparse",
+        "load_label": "Thưa (40% ngưỡng)",
+        "load_multiplier_of_threshold": 0.4,
+        "threshold_vph_used": 4304.304617455062,
+        "expected_total_vehicles_3600s": 1721.7218469820248,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 1721.7218469820248,
+            "approach_vph": {
+              "bottom0A0": 430.4304617455062,
+              "top0A0": 430.4304617455062,
+              "left0A0": 430.4304617455062,
+              "right0A0": 430.4304617455062
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K02",
+      "scenario_name": "K02_canbang_50_50_vua",
+      "role": "test",
+      "split_type": "50_50",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 4304.3046,
+      "expected_total_vehicles": 3013.01,
+      "route_file": "sumo/scenarios_v2/K02_canbang_50_50_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K02_canbang_50_50_vua.sumocfg",
+      "route_sha256": "9bbc29d59f99d9efc3a959aa2fa669cc8cc4a5e086e0388400eb884af103d324",
+      "config_sha256": "9c047d0eb47473511c4fa14ca1a6067f8c44100ec4537daf063530b9301b993d",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 4304.304617455062,
+        "expected_total_vehicles_3600s": 3013.013232218543,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 3013.013232218543,
+            "approach_vph": {
+              "bottom0A0": 753.2533080546358,
+              "top0A0": 753.2533080546358,
+              "left0A0": 753.2533080546358,
+              "right0A0": 753.2533080546358
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K03",
+      "scenario_name": "K03_canbang_50_50_satnguong",
+      "role": "train",
+      "split_type": "50_50",
+      "load_level": "Sát ngưỡng (100% ngưỡng)",
+      "threshold_vph_used": 4304.3046,
+      "expected_total_vehicles": 4304.3,
+      "route_file": "sumo/scenarios_v2/K03_canbang_50_50_satnguong.rou.xml",
+      "config_file": "sumo/scenarios_v2/K03_canbang_50_50_satnguong.sumocfg",
+      "route_sha256": "71361433a58410a9150cfb7f8f9eae738ef8289cad934a3d4bf0a51d7aeaf333",
+      "config_sha256": "dfa0527299709e5437e2e80e958e2b3476909e14d7f3ad45ee53eaca3ca30e87",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "near_threshold",
+        "load_label": "Sát ngưỡng (100% ngưỡng)",
+        "load_multiplier_of_threshold": 1.0,
+        "threshold_vph_used": 4304.304617455062,
+        "expected_total_vehicles_3600s": 4304.304617455062,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 4304.304617455062,
+            "approach_vph": {
+              "bottom0A0": 1076.0761543637655,
+              "top0A0": 1076.0761543637655,
+              "left0A0": 1076.0761543637655,
+              "right0A0": 1076.0761543637655
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K04",
+      "scenario_name": "K04_lechvua_70_30_thua",
+      "role": "test",
+      "split_type": "70_30",
+      "load_level": "Thưa (40% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 1265.52,
+      "route_file": "sumo/scenarios_v2/K04_lechvua_70_30_thua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K04_lechvua_70_30_thua.sumocfg",
+      "route_sha256": "1668c19eb7fec4ef2724a067f841cbbe17f982fd6bb1fc423254ea37c916d5eb",
+      "config_sha256": "690598b0d782ad9e658bc12c83473f7efcff4a622c84eb0d3d5396e3b1ed2863",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "sparse",
+        "load_label": "Thưa (40% ngưỡng)",
+        "load_multiplier_of_threshold": 0.4,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 1265.5218257759943,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 1265.5218257759943,
+            "approach_vph": {
+              "bottom0A0": 442.932639021598,
+              "top0A0": 442.932639021598,
+              "left0A0": 189.82827386639917,
+              "right0A0": 189.82827386639917
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K05",
+      "scenario_name": "K05_lechvua_70_30_vua",
+      "role": "train",
+      "split_type": "70_30",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 2214.66,
+      "route_file": "sumo/scenarios_v2/K05_lechvua_70_30_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K05_lechvua_70_30_vua.sumocfg",
+      "route_sha256": "272443b8b8ed30950e4a15859ade06196ff2c32caa9309ad7a3ee3b9b0f5158d",
+      "config_sha256": "a0de7c28ebdbc8e67b61c8383655fb3e8372abf2a0488e11862b27f4e65554ef",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 2214.6631951079894,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K06",
+      "scenario_name": "K06_lechvua_70_30_satnguong",
+      "role": "test",
+      "split_type": "70_30",
+      "load_level": "Sát ngưỡng (100% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 3163.8,
+      "route_file": "sumo/scenarios_v2/K06_lechvua_70_30_satnguong.rou.xml",
+      "config_file": "sumo/scenarios_v2/K06_lechvua_70_30_satnguong.sumocfg",
+      "route_sha256": "cdd76f0d5e5de47a65c8307e8d5496ff861c251187272ecb94bb5b16b30b47cb",
+      "config_sha256": "5221f31b22428901097309516595bdd28bc1da543f0cde0ba71f6792f943ceaa",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "near_threshold",
+        "load_label": "Sát ngưỡng (100% ngưỡng)",
+        "load_multiplier_of_threshold": 1.0,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 3163.8045644399854,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 3163.8045644399854,
+            "approach_vph": {
+              "bottom0A0": 1107.3315975539947,
+              "top0A0": 1107.3315975539947,
+              "left0A0": 474.5706846659979,
+              "right0A0": 474.5706846659979
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K07",
+      "scenario_name": "K07_lechmanh_85_15_satnguong",
+      "role": "train",
+      "split_type": "85_15",
+      "load_level": "Sát ngưỡng (100% ngưỡng)",
+      "threshold_vph_used": 2584.3122,
+      "expected_total_vehicles": 2584.31,
+      "route_file": "sumo/scenarios_v2/K07_lechmanh_85_15_satnguong.rou.xml",
+      "config_file": "sumo/scenarios_v2/K07_lechmanh_85_15_satnguong.sumocfg",
+      "route_sha256": "b249a524054b54a7d539e60d54e719b4a2a6a599a39b665871ffd7f205ba18c7",
+      "config_sha256": "f447569eb0431904524e7f2efe48c9f8174527e2cee05cf9d67beaa3c4af0706",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "near_threshold",
+        "load_label": "Sát ngưỡng (100% ngưỡng)",
+        "load_multiplier_of_threshold": 1.0,
+        "threshold_vph_used": 2584.3122119532354,
+        "expected_total_vehicles_3600s": 2584.3122119532354,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 2584.3122119532354,
+            "approach_vph": {
+              "bottom0A0": 1098.332690080125,
+              "top0A0": 1098.332690080125,
+              "left0A0": 193.8234158964927,
+              "right0A0": 193.8234158964927
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K08",
+      "scenario_name": "K08_lechmanh_85_15_vua",
+      "role": "test",
+      "split_type": "85_15",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 2584.3122,
+      "expected_total_vehicles": 1809.02,
+      "route_file": "sumo/scenarios_v2/K08_lechmanh_85_15_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K08_lechmanh_85_15_vua.sumocfg",
+      "route_sha256": "1bd645dda07d9ac7966d03cd7210e9930e0b0b9729c6eff95c71f3bddd4b71ca",
+      "config_sha256": "229735a92132c798491e95911313cfa0637ce3fd49ca0a2d3fcb8fa57d121e41",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 2584.3122119532354,
+        "expected_total_vehicles_3600s": 1809.0185483672647,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 1809.0185483672647,
+            "approach_vph": {
+              "bottom0A0": 768.8328830560874,
+              "top0A0": 768.8328830560874,
+              "left0A0": 135.67639112754486,
+              "right0A0": 135.67639112754486
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K09",
+      "scenario_name": "K09_daochieu_70_30_vua",
+      "role": "train",
+      "split_type": "70_30_to_30_70",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 2214.66,
+      "route_file": "sumo/scenarios_v2/K09_daochieu_70_30_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K09_daochieu_70_30_vua.sumocfg",
+      "route_sha256": "5b0a7d6fd917213a76e00f1dce3df0cf16ef978c273f30b9d80db6b0ef2424c1",
+      "config_sha256": "50b2ff45e6b5c40c7168b5043176d8950c85752519738c4ddd5c498eb524d030",
+      "generation_params": {
+        "pattern": "reversal",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 2214.6631951079894,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 1800,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          },
+          {
+            "begin": 1800,
+            "end": 3600,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 332.1994792661984,
+              "top0A0": 332.1994792661984,
+              "left0A0": 775.1321182877963,
+              "right0A0": 775.1321182877963
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K10",
+      "scenario_name": "K10_daochieu_85_15_satnguong",
+      "role": "test",
+      "split_type": "85_15_to_15_85",
+      "load_level": "Sát ngưỡng (100% ngưỡng)",
+      "threshold_vph_used": 2584.3122,
+      "expected_total_vehicles": 2584.31,
+      "route_file": "sumo/scenarios_v2/K10_daochieu_85_15_satnguong.rou.xml",
+      "config_file": "sumo/scenarios_v2/K10_daochieu_85_15_satnguong.sumocfg",
+      "route_sha256": "bb854fddf9f3408ad42b2c298da5b17e580b80d54ff0ce9151157b7bf046f87e",
+      "config_sha256": "5d2445a5b38299543fa343eb64df6540d2f71ce981fb644fd71e84d9e8d9ffac",
+      "generation_params": {
+        "pattern": "reversal",
+        "load_key": "near_threshold",
+        "load_label": "Sát ngưỡng (100% ngưỡng)",
+        "load_multiplier_of_threshold": 1.0,
+        "threshold_vph_used": 2584.3122119532354,
+        "expected_total_vehicles_3600s": 2584.3122119532354,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 1800,
+            "total_vph": 2584.3122119532354,
+            "approach_vph": {
+              "bottom0A0": 1098.332690080125,
+              "top0A0": 1098.332690080125,
+              "left0A0": 193.8234158964927,
+              "right0A0": 193.8234158964927
+            }
+          },
+          {
+            "begin": 1800,
+            "end": 3600,
+            "total_vph": 2584.3122119532354,
+            "approach_vph": {
+              "bottom0A0": 193.82341589649266,
+              "top0A0": 193.82341589649266,
+              "left0A0": 1098.332690080125,
+              "right0A0": 1098.332690080125
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K11",
+      "scenario_name": "K11_dotbien_trucchinh_70_30_vua",
+      "role": "train",
+      "split_type": "70_30_spike_main",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 2412.4,
+      "route_file": "sumo/scenarios_v2/K11_dotbien_trucchinh_70_30_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K11_dotbien_trucchinh_70_30_vua.sumocfg",
+      "route_sha256": "0df79df0ccf4da60f20c3fe71270c16280a9304a6d3d3b795be0ea5a246d94cf",
+      "config_sha256": "4de7da9c1af6a0af988a59570a76d640f3cd10b48a6e76f6b62c1de427cb7293",
+      "generation_params": {
+        "pattern": "spike",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 2412.4009803854888,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 1200,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          },
+          {
+            "begin": 1200,
+            "end": 2100,
+            "total_vph": 3005.614336217986,
+            "approach_vph": {
+              "bottom0A0": 1566.083259397793,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          },
+          {
+            "begin": 2100,
+            "end": 3600,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [
+          1,
+          2,
+          3
+        ],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K12",
+      "scenario_name": "K12_dotbien_trucphu_70_30_vua",
+      "role": "test",
+      "split_type": "70_30_spike_minor",
+      "load_level": "Vừa (70% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 2412.4,
+      "route_file": "sumo/scenarios_v2/K12_dotbien_trucphu_70_30_vua.rou.xml",
+      "config_file": "sumo/scenarios_v2/K12_dotbien_trucphu_70_30_vua.sumocfg",
+      "route_sha256": "bb466e95ce66b08d5d55a016f74b32bf8184680f4c7187084d14eacb04156f38",
+      "config_sha256": "b26792369b1352610628e72a452eeb372bcc4b013a19bf072344dbc9b90694ff",
+      "generation_params": {
+        "pattern": "spike",
+        "load_key": "moderate",
+        "load_label": "Vừa (70% ngưỡng)",
+        "load_multiplier_of_threshold": 0.7,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 2412.4009803854888,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 1500,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          },
+          {
+            "begin": 1500,
+            "end": 2400,
+            "total_vph": 3005.614336217986,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 1123.150620376195,
+              "right0A0": 332.19947926619847
+            }
+          },
+          {
+            "begin": 2400,
+            "end": 3600,
+            "total_vph": 2214.6631951079894,
+            "approach_vph": {
+              "bottom0A0": 775.1321182877963,
+              "top0A0": 775.1321182877963,
+              "left0A0": 332.19947926619847,
+              "right0A0": 332.19947926619847
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    },
+    {
+      "scenario_id": "K13",
+      "scenario_name": "K13_lechvua_70_30_quatai",
+      "role": "stress",
+      "split_type": "70_30",
+      "load_level": "Quá tải (120% ngưỡng)",
+      "threshold_vph_used": 3163.8046,
+      "expected_total_vehicles": 3796.57,
+      "route_file": "sumo/scenarios_v2/K13_lechvua_70_30_quatai.rou.xml",
+      "config_file": "sumo/scenarios_v2/K13_lechvua_70_30_quatai.sumocfg",
+      "route_sha256": "6d222a71f6207610b753081d15ab01b5dbdd75d3703eec066197e1606fd9a079",
+      "config_sha256": "d2c599de07927f3a136413654d050db0c77abe8d8118334eec2be0e9a442600d",
+      "generation_params": {
+        "pattern": "steady",
+        "load_key": "overload",
+        "load_label": "Quá tải (120% ngưỡng)",
+        "load_multiplier_of_threshold": 1.2,
+        "threshold_vph_used": 3163.8045644399854,
+        "expected_total_vehicles_3600s": 3796.565477327982,
+        "turn_shares": {
+          "thang": 0.7,
+          "trai": 0.15,
+          "phai": 0.15
+        },
+        "arrival_process": "Poisson period=exp(rate_per_second)",
+        "demand_begin_seconds": 0,
+        "demand_end_seconds": 3600,
+        "windows": [
+          {
+            "begin": 0,
+            "end": 3600,
+            "total_vph": 3796.565477327982,
+            "approach_vph": {
+              "bottom0A0": 1328.7979170647936,
+              "top0A0": 1328.7979170647936,
+              "left0A0": 569.4848215991974,
+              "right0A0": 569.4848215991974
+            }
+          }
+        ]
+      },
+      "seeds": {
+        "tuning": [],
+        "evaluation": [
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110
+        ]
+      }
+    }
+  ]
+}

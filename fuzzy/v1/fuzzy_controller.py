@@ -1,10 +1,11 @@
-
 import math
 import sys
 
 import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
+
+QUEUE_MAX = 60.0
 
 RULES = [
     ("Low",    "Low",    "Medium"),
@@ -20,11 +21,12 @@ RULES = [
     ("High",   "High",   "Medium"),
 ]
 
+
 def build_controller():
-    """Xây dựng bộ điều khiển Mamdani."""
+    """Xây dựng bộ điều khiển Mamdani trên thang hàng chờ [0, 60]."""
 
     # Miền giá trị của biến.
-    queue_universe = np.linspace(0, 40, 401)
+    queue_universe = np.linspace(0, QUEUE_MAX, 601)
     time_universe = np.linspace(10, 60, 501)
 
     # Hai biến đầu vào.
@@ -35,16 +37,16 @@ def build_controller():
     green_time = ctrl.Consequent(time_universe, "green_time")
     green_time.defuzzify_method = "centroid"
 
-    # Hai đầu vào dùng cùng thiết kế hàm thuộc.
+    # Hai đầu vào dùng cùng thiết kế hàm thuộc (Phương án 1 theo phân bố TRAIN, L=80 m).
     for variable in (ns_queue, ew_queue):
         variable["Low"] = fuzz.trimf(
-            variable.universe, [0, 0, 20]
+            variable.universe, [0, 0, 12]
         )
         variable["Medium"] = fuzz.trimf(
-            variable.universe, [0, 20, 40]
+            variable.universe, [0, 12, 28]
         )
-        variable["High"] = fuzz.trimf(
-            variable.universe, [20, 40, 40]
+        variable["High"] = fuzz.trapmf(
+            variable.universe, [12, 28, QUEUE_MAX, QUEUE_MAX]
         )
 
     # Hàm thuộc đầu ra.
@@ -58,7 +60,7 @@ def build_controller():
         green_time.universe, [35, 60, 60]
     )
 
-    # Tái sử dụng đúng 9 luật từ file đã viết.
+    # Tái sử dụng đúng 9 luật.
     rules = []
 
     for index, (ns_label, ew_label, output_label) in enumerate(
@@ -83,7 +85,7 @@ CONTROLLER = build_controller()
 
 
 def validate_queue(value: float, name: str) -> float:
-    """Kiểm tra đầu vào và chặn trên tại 40 xe."""
+    """Kiểm tra đầu vào và chặn trên tại QUEUE_MAX (60 xe)."""
 
     value = float(value)
 
@@ -92,7 +94,7 @@ def validate_queue(value: float, name: str) -> float:
             f"{name} phải là số hữu hạn, không âm."
         )
 
-    return min(value, 40.0)
+    return min(value, QUEUE_MAX)
 
 
 def fuzzy_green_time(
@@ -101,11 +103,11 @@ def fuzzy_green_time(
 ) -> float:
     """
     Input:
-        ns_queue: tổng số xe chờ Bắc–Nam.
-        ew_queue: tổng số xe chờ Đông–Tây.
+        ns_queue: tổng số xe chờ Bắc–Nam (hoặc hướng đang xét).
+        ew_queue: tổng số xe chờ Đông–Tây (hoặc hướng đối diện).
 
     Output:
-        Thời gian xanh Bắc–Nam, đơn vị giây.
+        Thời gian xanh hướng thứ nhất, đơn vị giây.
     """
 
     ns = validate_queue(ns_queue, "ns_queue")
@@ -125,13 +127,14 @@ def fuzzy_green_time(
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     cases = [
         (30, 5),
         (5, 30),
-        (20, 20),
-        (40, 0),
-        (0, 40),
+        (12, 12),
+        (60, 0),
+        (0, 60),
         (0, 0),
     ]
 

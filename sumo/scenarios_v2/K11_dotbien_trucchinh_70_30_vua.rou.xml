@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<routes>
+  <!-- K11_dotbien_trucchinh_70_30_vua | role=train | pattern=spike | split=70_30_spike_main | load=Vừa (70% ngưỡng) -->
+  <vType id="car" length="5" accel="2.6" decel="4.5" maxSpeed="13.89"/>
+  <flow id="bg_t_thang" type="car" from="top0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.150720134112)"/>
+  <flow id="bg_t_trai" type="car" from="top0A0" to="A0right0" begin="0" end="3600" departLane="best" period="exp(0.032297171595)"/>
+  <flow id="bg_t_phai" type="car" from="top0A0" to="A0left0" begin="0" end="3600" departLane="best" period="exp(0.032297171595)"/>
+  <flow id="bg_l_thang" type="car" from="left0A0" to="A0right0" begin="0" end="3600" departLane="best" period="exp(0.064594343191)"/>
+  <flow id="bg_l_trai" type="car" from="left0A0" to="A0top0" begin="0" end="3600" departLane="best" period="exp(0.013841644969)"/>
+  <flow id="bg_l_phai" type="car" from="left0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.013841644969)"/>
+  <flow id="bg_r_thang" type="car" from="right0A0" to="A0left0" begin="0" end="3600" departLane="best" period="exp(0.064594343191)"/>
+  <flow id="bg_r_trai" type="car" from="right0A0" to="A0bottom0" begin="0" end="3600" departLane="best" period="exp(0.013841644969)"/>
+  <flow id="bg_r_phai" type="car" from="right0A0" to="A0top0" begin="0" end="3600" departLane="best" period="exp(0.013841644969)"/>
+  <!-- Đột biến hướng bottom0A0 trong cửa sổ [1200s, 2100s] -->
+  <flow id="w1_b_thang" type="car" from="bottom0A0" to="A0top0" begin="0" end="1200" departLane="best" period="exp(0.150720134112)"/>
+  <flow id="w1_b_trai" type="car" from="bottom0A0" to="A0left0" begin="0" end="1200" departLane="best" period="exp(0.032297171595)"/>
+  <flow id="w1_b_phai" type="car" from="bottom0A0" to="A0right0" begin="0" end="1200" departLane="best" period="exp(0.032297171595)"/>
+  <flow id="spk_b_thang" type="car" from="bottom0A0" to="A0top0" begin="1200" end="2100" departLane="best" period="exp(0.304516189327)"/>
+  <flow id="spk_b_trai" type="car" from="bottom0A0" to="A0left0" begin="1200" end="2100" departLane="best" period="exp(0.065253469142)"/>
+  <flow id="spk_b_phai" type="car" from="bottom0A0" to="A0right0" begin="1200" end="2100" departLane="best" period="exp(0.065253469142)"/>
+  <flow id="w3_b_thang" type="car" from="bottom0A0" to="A0top0" begin="2100" end="3600" departLane="best" period="exp(0.150720134112)"/>
+  <flow id="w3_b_trai" type="car" from="bottom0A0" to="A0left0" begin="2100" end="3600" departLane="best" period="exp(0.032297171595)"/>
+  <flow id="w3_b_phai" type="car" from="bottom0A0" to="A0right0" begin="2100" end="3600" departLane="best" period="exp(0.032297171595)"/>
+</routes>

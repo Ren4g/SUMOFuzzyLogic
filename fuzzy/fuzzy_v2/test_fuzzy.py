@@ -16,23 +16,25 @@ else:
 
 class TestFuzzyV2(unittest.TestCase):
     def test_mamdani_core_kept(self):
-        # Mốc độc lập của lõi 9 luật cũ, trước hiệu chỉnh V2.
+        # Mốc độc lập của lõi 9 luật trên thang mới [0, 60], trước hiệu chỉnh V2.
         for own, other, expected in [
-            (30,5,40.4166667), (5,30,29.5833333),
-            (20,20,35.), (40,0,51.6666667), (0,40,18.3333333),
+            (28, 5, 50.6454248), (5, 28, 19.3545752),
+            (12, 12, 35.), (60, 0, 51.6666667), (0, 60, 18.3333333),
         ]:
             self.assertAlmostEqual(_mamdani(own, other), expected, places=5)
 
     def test_empty_and_small_queues(self):
-        self.assertEqual(fuzzy_green_time(0,0),10.)
-        self.assertEqual(fuzzy_green_time(0,40),10.)
-        self.assertLess(fuzzy_green_time(1,1), fuzzy_green_time(5,5))
-        self.assertLess(fuzzy_green_time(5,5),35.)
+        self.assertEqual(fuzzy_green_time(0, 0), 10.)
+        self.assertEqual(fuzzy_green_time(0, 60), 10.)
+        self.assertEqual(ACTIVITY_QUEUE, 12.0)
+        self.assertLess(fuzzy_green_time(1, 1), fuzzy_green_time(5, 5))
+        self.assertLess(fuzzy_green_time(5, 5), 35.)
 
     def test_large_queues_keep_ratio(self):
-        self.assertEqual(normalize_queues(80,40),(40.,20.))
-        self.assertEqual(normalize_queues(40,80),(20.,40.))
-        self.assertGreater(fuzzy_green_time(80,40),fuzzy_green_time(40,80))
+        self.assertEqual(normalize_queues(120, 60), (60., 30.))
+        self.assertEqual(normalize_queues(60, 120), (30., 60.))
+        self.assertEqual(normalize_queues(80, 20), (60., 15.))
+        self.assertGreater(fuzzy_green_time(80, 20), fuzzy_green_time(20, 80))
 
     def test_invalid_values(self):
         for value in [-1, math.nan, math.inf, -math.inf]:

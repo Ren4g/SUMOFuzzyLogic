@@ -1,4 +1,3 @@
-
 import math
 import sys
 from functools import lru_cache
@@ -6,6 +5,8 @@ from functools import lru_cache
 import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
+
+QUEUE_MAX = 60.0
 
 RULES = [
     ("Low",    "Low",    "Medium"),
@@ -21,11 +22,12 @@ RULES = [
     ("High",   "High",   "Medium"),
 ]
 
+
 def build_controller():
-    """Xây dựng bộ điều khiển Mamdani."""
+    """Xây dựng bộ điều khiển Mamdani trên thang hàng chờ [0, 60]."""
 
     # Miền giá trị của biến.
-    queue_universe = np.linspace(0, 40, 401)
+    queue_universe = np.linspace(0, QUEUE_MAX, 601)
     time_universe = np.linspace(10, 60, 501)
 
     # Hai biến đầu vào.
@@ -36,16 +38,16 @@ def build_controller():
     green_time = ctrl.Consequent(time_universe, "green_time")
     green_time.defuzzify_method = "centroid"
 
-    # Hai đầu vào dùng cùng thiết kế hàm thuộc.
+    # Hai đầu vào dùng cùng thiết kế hàm thuộc (Phương án 1 theo phân bố TRAIN, L=80 m).
     for variable in (ns_queue, ew_queue):
         variable["Low"] = fuzz.trimf(
-            variable.universe, [0, 0, 20]
+            variable.universe, [0, 0, 12]
         )
         variable["Medium"] = fuzz.trimf(
-            variable.universe, [0, 20, 40]
+            variable.universe, [0, 12, 28]
         )
-        variable["High"] = fuzz.trimf(
-            variable.universe, [20, 40, 40]
+        variable["High"] = fuzz.trapmf(
+            variable.universe, [12, 28, QUEUE_MAX, QUEUE_MAX]
         )
 
     # Hàm thuộc đầu ra.
@@ -59,7 +61,7 @@ def build_controller():
         green_time.universe, [35, 60, 60]
     )
 
-    # Tái sử dụng đúng 9 luật từ file đã viết.
+    # Tái sử dụng đúng 9 luật.
     rules = []
 
     for index, (ns_label, ew_label, output_label) in enumerate(
@@ -83,17 +85,15 @@ def build_controller():
 CONTROLLER = build_controller()
 
 
-# Chọn trên seed 1 của 3 kịch bản; kiểm tra riêng trên seed 11 và 23.
-# Đây là tham số tốt nhất trong các ứng viên thích nghi đã thử, không phải tối ưu toàn cục.
 MIN_GREEN = 10.0
 MAX_GREEN = 60.0
-ACTIVITY_QUEUE = 20.0
+ACTIVITY_QUEUE = 12.0
 WAIT_REFERENCE = 60.0
 MAX_WAIT_ADJUSTMENT = 10.0
 
 
 def validate_queue(value: float, name: str) -> float:
-    """Kiểm tra đầu vào, KHÔNG cắt riêng từng hướng tại 40 xe."""
+    """Kiểm tra đầu vào, KHÔNG cắt riêng từng hướng tại 60 xe."""
     value = float(value)
     if not math.isfinite(value) or value < 0:
         raise ValueError(f"{name} phải là số hữu hạn, không âm.")
@@ -101,16 +101,16 @@ def validate_queue(value: float, name: str) -> float:
 
 
 def normalize_queues(ns_queue, ew_queue):
-    """Đưa cả hai hướng vào [0, 40] và giữ tỷ lệ giữa chúng."""
+    """Đưa cả hai hướng vào [0, 60] và giữ tỷ lệ giữa chúng."""
     ns = validate_queue(ns_queue, "ns_queue")
     ew = validate_queue(ew_queue, "ew_queue")
-    scale = 40.0 / max(40.0, ns, ew)
+    scale = QUEUE_MAX / max(QUEUE_MAX, ns, ew)
     return ns * scale, ew * scale
 
 
 @lru_cache(maxsize=4096)
 def _mamdani(normalized_ns: float, normalized_ew: float) -> float:
-    """Lõi 9 luật cũ; nhớ tối đa 4096 cặp để giảm tính lặp."""
+    """Lõi 9 luật Mamdani trên thang [0, 60]; nhớ tối đa 4096 cặp để giảm tính lặp."""
     simulation = ctrl.ControlSystemSimulation(CONTROLLER, cache=False)
     simulation.input["ns_queue"] = normalized_ns
     simulation.input["ew_queue"] = normalized_ew
@@ -127,7 +127,7 @@ def fuzzy_green_time(
     """Trả về số giây xanh cho hướng của tham số THỨ NHẤT.
 
     Giữ nguyên cách gọi cũ: fuzzy_green_time(ns_queue, ew_queue).
-    Hai đầu vào là tổng xe ĐANG CHỜ, không phải mọi xe trên đường.
+    Hai đầu vào là tổng xe ĐANG CHỜ trong vùng cảm biến, không phải mọi xe trên đường.
     own_wait/other_wait tùy chọn: số giây chờ lâu nhất mỗi nhóm.
     Không tự đọc SUMO, không đổi pha, không lưu trạng thái giao thông.
     Chỉ gọi để chọn thời lượng khi BẮT ĐẦU pha xanh chính.
@@ -159,6 +159,6 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     print(f"{'Own':>6} {'Other':>6} {'Xanh V2 (s)':>14}")
-    for own, other in [(0,0), (0,20), (1,1), (5,5), (20,20),
-                       (30,5), (5,30), (80,40), (40,80)]:
+    for own, other in [(0, 0), (0, 20), (1, 1), (5, 5), (12, 12),
+                       (28, 5), (5, 28), (120, 60), (60, 120)]:
         print(f"{own:>6} {other:>6} {fuzzy_green_time(own, other):>14.2f}")

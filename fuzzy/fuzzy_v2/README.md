@@ -1,5 +1,7 @@
 # Fuzzy V2 — đổi folder, giữ cách gọi hàm
 
+> **Cập nhật thang đo mới (v2)**: Sau khi tách cảm biến hàng chờ `L = 80 m` và rà lại phân bố trên 6 kịch bản TRAIN (`scenarios_v2`), cả V1 và V2 đã được cập nhật từ thang `[0, 40]` (`ACTIVITY_QUEUE = 20`) sang thang **`[0, 60]`**: `Low = trimf [0, 0, 12]`, `Medium = trimf [0, 12, 28]`, `High = trapmf [12, 28, 60, 60]`, chuẩn hóa cặp `scale = 60 / max(60, own, other)` và **`ACTIVITY_QUEUE = 12`**. Các số liệu lịch sử bên dưới thuộc đợt chạy cũ với thang `[0, 40]` trên bộ kịch bản cũ.
+
 Đặt thư mục `fuzzy_v2` cạnh thư mục `fuzzy` cũ trong dự án. Không ghi đè bản cũ.
 Bản này tự chứa lõi fuzzy, không import code từ thư mục `fuzzy`.
 
@@ -8,7 +10,7 @@ Bản này tự chứa lõi fuzzy, không import code từ thư mục `fuzzy`.
 Trong code đang gọi bộ điều khiển, thay:
 
 ```python
-from fuzzy.fuzzy_controller import fuzzy_green_time
+from fuzzy.v1.fuzzy_controller import fuzzy_green_time
 ```
 
 bằng:
@@ -82,9 +84,9 @@ Không đảm bảo mọi xe chờ dưới 60 giây; không có cơ chế chốn
 Tại thư mục gốc dự án, dùng cùng Python đã cài dependency của bản cũ:
 
 ```powershell
-python fuzzy_v2/fuzzy_controller.py
-python fuzzy_v2/test_fuzzy.py
-python fuzzy_v2/test_fuzzy.py --plot
+python fuzzy/fuzzy_v2/fuzzy_controller.py
+python fuzzy/fuzzy_v2/test_fuzzy.py
+python fuzzy/fuzzy_v2/test_fuzzy.py --plot
 ```
 
 Lệnh cuối sinh `fuzzy_v2/figures/control_surface.png` và `.csv` của V2.

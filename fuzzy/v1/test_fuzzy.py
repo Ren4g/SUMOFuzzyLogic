@@ -4,8 +4,12 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 
-from membership_functions import queue_membership, green_membership
-from fuzzy_controller import fuzzy_green_time, RULES
+if __package__:
+    from .membership_functions import queue_membership, green_membership
+    from .fuzzy_controller import fuzzy_green_time, RULES
+else:
+    from membership_functions import queue_membership, green_membership
+    from fuzzy_controller import fuzzy_green_time, RULES
 
 def evaluate_rules(ns_queue: float, ew_queue: float) -> dict:
     """Tính mức kích hoạt các tập đầu ra để minh họa."""
@@ -56,8 +60,8 @@ def aggregated_membership(
 
     return max(short_cut, medium_cut, long_cut)
 def plot_control_surface():
-    # 21 giá trị: 0, 2, 4, ..., 40.
-    queue_values = np.linspace(0, 40, 21)
+    # 31 giá trị: 0, 2, 4, ..., 60.
+    queue_values = np.linspace(0, 60, 31)
 
     # Tạo tất cả tổ hợp số xe của hai hướng.
     ns_grid, ew_grid = np.meshgrid(queue_values, queue_values)
@@ -136,14 +140,14 @@ def plot_control_surface():
         vmax=60,
     )
 
-    ax2d.set_xlim(0, 40)
-    ax2d.set_ylim(0, 40)
+    ax2d.set_xlim(0, 60)
+    ax2d.set_ylim(0, 60)
     ax2d.set_aspect("equal")
 
     # Đường chéo: hai hướng có cùng số xe.
     ax2d.plot(
-        [0, 40],
-        [0, 40],
+        [0, 60],
+        [0, 60],
         color="white",
         linestyle="--",
         label="NS = EW",
@@ -209,7 +213,7 @@ def plot_fuzzy_process(ns_queue, ew_queue):
     green_time = fuzzy_green_time(ns_queue, ew_queue)
 
     # Các điểm dùng để vẽ đường.
-    queue_values = [i / 10 for i in range(401)]       # 0 → 40
+    queue_values = [i / 10 for i in range(601)]       # 0 → 60
     time_values = [10 + i / 100 for i in range(5001)] # 10 → 60
 
     input_colors = {
@@ -234,7 +238,7 @@ def plot_fuzzy_process(ns_queue, ew_queue):
 
     for ax, queue, direction in input_plots:
         memberships = queue_membership(queue)
-        effective_queue = min(float(queue), 40.0)
+        effective_queue = min(float(queue), 60.0)
 
         for label, color in input_colors.items():
             y = [
@@ -271,7 +275,7 @@ def plot_fuzzy_process(ns_queue, ew_queue):
         ax.set_title(f"{direction}: {queue:g} xe\n{values_text}")
         ax.set_xlabel("Số xe đang chờ")
         ax.set_ylabel("Mức độ thuộc")
-        ax.set_xlim(0, 40)
+        ax.set_xlim(0, 60)
 
     # Biểu đồ 3: hàm thuộc đầu ra gốc và sau khi cắt.
     ax = axes[1, 0]
@@ -377,14 +381,13 @@ def plot_fuzzy_process(ns_queue, ew_queue):
 
 
 def test_controller():
-    # Kết quả tham chiếu của thiết kế hiện tại.
-    # Đây không phải kết quả thực nghiệm giao thông.
+    # Kết quả tham chiếu của thiết kế thang [0, 60] (Ít=[0,0,12], Vừa=[0,12,28], Đông=[12,28,60,60]).
     cases = [
-        (30, 5, 40.4166667),
-        (5, 30, 29.5833333),
-        (20, 20, 35.0),
-        (40, 0, 51.6666667),
-        (0, 40, 18.3333333),
+        (28, 5, 50.6454248),
+        (5, 28, 19.3545752),
+        (12, 12, 35.0),
+        (60, 0, 51.6666667),
+        (0, 60, 18.3333333),
         (0, 0, 35.0),
     ]
 
@@ -413,15 +416,15 @@ def test_controller():
             f"Kết quả khác tham chiếu tại ({ns}, {ew})."
         )
 
-    # Kiểm tra quy ước chặn trên tại 40 xe ở cả hai đầu vào.
+    # Kiểm tra quy ước chặn trên tại 60 xe ở cả hai đầu vào.
     assert abs(
-        fuzzy_green_time(65, 5)
-        - fuzzy_green_time(40, 5)
+        fuzzy_green_time(85, 5)
+        - fuzzy_green_time(60, 5)
     ) < 1e-9
 
     assert abs(
-        fuzzy_green_time(5, 65)
-        - fuzzy_green_time(5, 40)
+        fuzzy_green_time(5, 85)
+        - fuzzy_green_time(5, 60)
     ) < 1e-9
 
     # Kiểm tra đầu vào không hợp lệ.

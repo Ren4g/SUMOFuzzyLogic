@@ -1,3 +1,6 @@
 results/
-__pycache__/
+.control/__pycache__/
 *.py[cod]
+__pycache__/
+INTEGRATION_REPORT.md
+rule.md

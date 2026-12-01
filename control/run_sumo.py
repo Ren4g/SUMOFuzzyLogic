@@ -12,7 +12,7 @@ import traci
 
 from read_traffic import get_light_state, get_queues
 from control_traffic_light import print_program, set_fixed_timing
-from fuzzy_phase_controller import FuzzyPhaseController
+from fuzzy_phase_controller import DEFAULT_SENSOR_LENGTH_METERS, FuzzyPhaseController
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_DIR not in sys.path:
@@ -42,6 +42,8 @@ def main():
     ap.add_argument("--mode", choices=["observe", "fixed", "fuzzy"], default="observe")
     ap.add_argument("--green", type=int, default=30)
     ap.add_argument("--yellow", type=int, default=3)
+    ap.add_argument("--sensor-length", type=float, default=DEFAULT_SENSOR_LENGTH_METERS,
+                    help="chiều dài vùng cảm biến từ vạch dừng (m), mặc định 80")
     ap.add_argument("--seed", type=int, default=1, help="SUMO random seed for reproducible comparisons")
     ap.add_argument("--print-every", type=float, default=10, help="giây mô phỏng")
     ap.add_argument("--nogui", action="store_true")
@@ -76,7 +78,11 @@ def main():
             print(f"\nĐã đặt: xanh {args.green} s, vàng {args.yellow} s\n")
             print_program(tls_id)
 
-        fuzzy_control = FuzzyPhaseController(tls_id) if args.mode == "fuzzy" else None
+        fuzzy_control = (
+            FuzzyPhaseController(tls_id, sensor_length_meters=args.sensor_length)
+            if args.mode == "fuzzy"
+            else None
+        )
         if fuzzy_control:
             fuzzy_control.apply_current_phase()
 
