@@ -19,7 +19,7 @@ from control.fuzzy_phase_controller import (
     ApproachLaneSegment,
     PeriodicFuzzyPhaseController,
 )
-from fuzzy.fuzzy_v2.fuzzy_controller import fuzzy_green_time as v2_green_time
+from fuzzy.fuzzy_v2.fuzzy_controller import _mamdani as v2_mamdani, fuzzy_green_time as v2_green_time
 from fuzzy.fuzzy_v3.fuzzy_controller import (
     DECISION_INTERVAL_SECONDS,
     MAX_GREEN,
@@ -29,14 +29,22 @@ from fuzzy.fuzzy_v3.fuzzy_controller import (
 
 
 class TestFuzzyV3(unittest.TestCase):
-    def test_inherits_v2_mapping_and_bounds(self):
+    def test_inherits_v2_mapping_at_phase_start(self):
         self.assertEqual(DECISION_INTERVAL_SECONDS, 5.0)
         for own in (0, 5, 12, 28, 60, 120):
             for other in (0, 5, 12, 28, 60, 120):
-                val = fuzzy_green_time(own, other)
+                val = fuzzy_green_time(own, other, elapsed_green=0.0)
                 self.assertAlmostEqual(val, v2_green_time(own, other), places=9)
                 self.assertGreaterEqual(val, MIN_GREEN)
                 self.assertLessEqual(val, MAX_GREEN)
+
+    def test_active_green_skips_activity_scaling_cutoff(self):
+        # During active green (elapsed_green > 0), small halting counts (e.g. 3 cars)
+        # should not be compressed by ACTIVITY_QUEUE=12 while a platoon is moving.
+        at_start = fuzzy_green_time(3, 5, elapsed_green=0.0)
+        during_green = fuzzy_green_time(3, 5, elapsed_green=5.0)
+        self.assertGreater(during_green, at_start)
+        self.assertAlmostEqual(during_green, v2_mamdani(3, 5), places=6)
 
     def test_empty_own_queue_returns_min_green(self):
         self.assertEqual(fuzzy_green_time(0, 0, elapsed_green=10.0), MIN_GREEN)

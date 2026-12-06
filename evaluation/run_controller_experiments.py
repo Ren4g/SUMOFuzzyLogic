@@ -34,7 +34,6 @@ STRATEGIES = (
     "fuzzy_v3",
     "v3_no_normalization",
     "v3_no_empty_minimum",
-    "v3_no_activity_scaling",
 )
 FIELDS = (
     "scenario", "seed", "strategy", "status", "sim_time", "vehicle_count",
@@ -131,11 +130,13 @@ def v3_ablation_green(
     *,
     normalize_pair: bool = True,
     empty_minimum: bool = True,
-    activity_scaling: bool = True,
     elapsed_green: float = 0.0,
 ) -> float:
     """Run V3 with one selected behavior switched off for ablation."""
-    del elapsed_green
+    elapsed = float(elapsed_green)
+    if not math.isfinite(elapsed) or elapsed < 0:
+        raise ValueError("elapsed_green must be a finite non-negative number.")
+
     own = validate_queue(own_queue, "own_queue")
     other = validate_queue(other_queue, "other_queue")
 
@@ -150,7 +151,7 @@ def v3_ablation_green(
             return V2_MIN_GREEN
         return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, raw_green)))
 
-    if not activity_scaling:
+    if elapsed > 0.0:
         return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, raw_green)))
 
     activity = min(own / V2_ACTIVITY_QUEUE, 1.0)
@@ -182,10 +183,6 @@ def policy_for(strategy: str):
     if strategy == "v3_no_empty_minimum":
         return lambda own, other, elapsed_green=0.0: v3_ablation_green(
             own, other, empty_minimum=False, elapsed_green=elapsed_green
-        )
-    if strategy == "v3_no_activity_scaling":
-        return lambda own, other, elapsed_green=0.0: v3_ablation_green(
-            own, other, activity_scaling=False, elapsed_green=elapsed_green
         )
     return None
 
@@ -439,7 +436,6 @@ def write_paired_effects(rows: list[dict[str, str]], output: Path) -> None:
         ("empty_minimum_contribution", "v2_no_empty_minimum", "fuzzy_v2"),
         ("v3_normalization_contribution", "v3_no_normalization", "fuzzy_v3"),
         ("v3_empty_minimum_contribution", "v3_no_empty_minimum", "fuzzy_v3"),
-        ("v3_activity_scaling_contribution", "v3_no_activity_scaling", "fuzzy_v3"),
     )
     metrics = (
         "avg_delay_time_loss", "max_vehicle_waiting_time", "max_direction_queue",

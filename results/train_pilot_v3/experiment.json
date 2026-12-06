@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-06T04:53:28.776973+00:00",
+  "created_utc": "2026-12-06T07:07:34.765916+00:00",
   "scenarios": [
     "scenarios_v2/K01_canbang_50_50_thua",
     "scenarios_v2/K03_canbang_50_50_satnguong",
@@ -20,8 +20,7 @@
     "fuzzy_v2",
     "fuzzy_v3",
     "v3_no_normalization",
-    "v3_no_empty_minimum",
-    "v3_no_activity_scaling"
+    "v3_no_empty_minimum"
   ],
   "workers": 8,
   "fixed_green_seconds": 30,

@@ -23,7 +23,7 @@
    python -m evaluation.run_controller_experiments `
      --scenarios scenarios_v2/K01_canbang_50_50_thua scenarios_v2/K03_canbang_50_50_satnguong scenarios_v2/K05_lechvua_70_30_vua scenarios_v2/K07_lechmanh_85_15_satnguong scenarios_v2/K09_daochieu_70_30_vua scenarios_v2/K11_dotbien_trucchinh_70_30_vua `
      --seeds 1 2 3 `
-     --strategies fixed proportional fuzzy_v1 fuzzy_v2 fuzzy_v3 v3_no_normalization v3_no_empty_minimum v3_no_activity_scaling `
+     --strategies fixed proportional fuzzy_v1 fuzzy_v2 fuzzy_v3 v3_no_normalization v3_no_empty_minimum `
      --sensor-length 80 `
      --workers 8 `
      --output-dir results/train_pilot_v3
