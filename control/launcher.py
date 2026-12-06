@@ -26,13 +26,19 @@ DEFAULTS = {
 
 
 def list_scenarios():
-    """Thư mục con của sumo/ có chứa file .sumocfg."""
+    """Liệt kê kịch bản trong sumo/: thư mục 1 .sumocfg hoặc từng file trong thư mục nhiều .sumocfg."""
     if not os.path.isdir(SUMO_DIR):
         return []
-    return [
-        d for d in sorted(os.listdir(SUMO_DIR))
-        if glob.glob(os.path.join(SUMO_DIR, d, "*.sumocfg"))
-    ]
+    items = []
+    for d in sorted(os.listdir(SUMO_DIR)):
+        cfgs = sorted(glob.glob(os.path.join(SUMO_DIR, d, "*.sumocfg")))
+        if len(cfgs) == 1:
+            items.append(d)
+        elif len(cfgs) > 1:
+            for cfg in cfgs:
+                stem = os.path.splitext(os.path.basename(cfg))[0]
+                items.append(f"{d}/{stem}")
+    return items
 
 
 def load_settings():
@@ -84,7 +90,7 @@ class Launcher(tk.Tk):
 
         ttk.Label(frm, text="Kịch bản:").grid(row=0, column=0, sticky="w", **pad)
         ttk.Combobox(frm, textvariable=self.var_scenario, values=scenarios,
-                     state="readonly", width=22).grid(row=0, column=1, columnspan=2, sticky="w", **pad)
+                     state="readonly", width=36).grid(row=0, column=1, columnspan=2, sticky="w", **pad)
 
         ttk.Label(frm, text="Chế độ:").grid(row=1, column=0, sticky="w", **pad)
         ttk.Radiobutton(frm, text="Quan sát (giữ đèn gốc)", value="observe",
@@ -96,35 +102,38 @@ class Launcher(tk.Tk):
         ttk.Radiobutton(frm, text="Điều khiển fuzzy", value="fuzzy",
                         variable=self.var_mode, command=self._on_mode_change
                         ).grid(row=3, column=1, columnspan=2, sticky="w", **pad)
+        ttk.Radiobutton(frm, text="Điều khiển fuzzy V3 (mỗi 5s)", value="fuzzy_v3",
+                        variable=self.var_mode, command=self._on_mode_change
+                        ).grid(row=4, column=1, columnspan=2, sticky="w", **pad)
 
-        ttk.Label(frm, text="Đèn xanh (s):").grid(row=4, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="Đèn xanh (s):").grid(row=5, column=0, sticky="w", **pad)
         self.sp_green = ttk.Spinbox(frm, from_=5, to=120, textvariable=self.var_green, width=6)
-        self.sp_green.grid(row=4, column=1, sticky="w", **pad)
+        self.sp_green.grid(row=5, column=1, sticky="w", **pad)
 
-        ttk.Label(frm, text="Đèn vàng (s):").grid(row=5, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="Đèn vàng (s):").grid(row=6, column=0, sticky="w", **pad)
         self.sp_yellow = ttk.Spinbox(frm, from_=1, to=10, textvariable=self.var_yellow, width=6)
-        self.sp_yellow.grid(row=5, column=1, sticky="w", **pad)
+        self.sp_yellow.grid(row=6, column=1, sticky="w", **pad)
 
-        ttk.Label(frm, text="Seed SUMO:").grid(row=6, column=0, sticky="w", **pad)
-        ttk.Spinbox(frm, from_=0, to=99999999, textvariable=self.var_seed, width=10
-                    ).grid(row=6, column=1, sticky="w", **pad)
-
-        ttk.Label(frm, text="In chi tiết mỗi (s), 0 = tắt:").grid(row=7, column=0, sticky="w", **pad)
-        ttk.Spinbox(frm, from_=0, to=300, textvariable=self.var_print, width=6
+        ttk.Label(frm, text="Seed SUMO:").grid(row=7, column=0, sticky="w", **pad)
+        self.sp_seed = ttk.Spinbox(frm, from_=0, to=99999999, textvariable=self.var_seed, width=10
                     ).grid(row=7, column=1, sticky="w", **pad)
 
+        ttk.Label(frm, text="In chi tiết mỗi (s), 0 = tắt:").grid(row=8, column=0, sticky="w", **pad)
+        self.sp_print = ttk.Spinbox(frm, from_=0, to=300, textvariable=self.var_print, width=6
+                    ).grid(row=8, column=1, sticky="w", **pad)
+
         ttk.Checkbutton(frm, text="Chạy không GUI (nhanh hơn)", variable=self.var_nogui
-                        ).grid(row=8, column=0, columnspan=3, sticky="w", **pad)
+                        ).grid(row=9, column=0, columnspan=3, sticky="w", **pad)
 
         btns = ttk.Frame(frm)
-        btns.grid(row=9, column=0, columnspan=3, pady=8)
+        btns.grid(row=10, column=0, columnspan=3, pady=8)
         self.btn_run = ttk.Button(btns, text="Chạy", command=self._run)
         self.btn_run.pack(side="left", padx=4)
         self.btn_stop = ttk.Button(btns, text="Dừng", command=self._stop, state="disabled")
         self.btn_stop.pack(side="left", padx=4)
 
         self.log = tk.Text(frm, width=80, height=16, state="disabled", wrap="none")
-        self.log.grid(row=10, column=0, columnspan=3, padx=8, pady=4)
+        self.log.grid(row=11, column=0, columnspan=3, padx=8, pady=4)
 
     def _on_mode_change(self):
         state = "normal" if self.var_mode.get() == "fixed" else "disabled"
