@@ -12,7 +12,11 @@ import traci
 
 from read_traffic import get_light_state, get_queues
 from control_traffic_light import print_program, set_fixed_timing
-from fuzzy_phase_controller import DEFAULT_SENSOR_LENGTH_METERS, FuzzyPhaseController
+from fuzzy_phase_controller import (
+    DEFAULT_SENSOR_LENGTH_METERS,
+    FuzzyPhaseController,
+    PeriodicFuzzyPhaseController,
+)
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_DIR not in sys.path:
@@ -27,8 +31,13 @@ STEP_LENGTH = 0.1
 
 
 def find_config(scenario):
+    candidate = os.path.join(PROJECT_DIR, "sumo", f"{scenario}.sumocfg")
+    if os.path.isfile(candidate):
+        return candidate
+    if os.path.isfile(scenario) and scenario.endswith(".sumocfg"):
+        return scenario
     folder = os.path.join(PROJECT_DIR, "sumo", scenario)
-    files = glob.glob(os.path.join(folder, "*.sumocfg"))
+    files = sorted(glob.glob(os.path.join(folder, "*.sumocfg")))
     if len(files) != 1:
         sys.exit(f"Cần đúng 1 file .sumocfg trong {folder}, tìm thấy: {files}")
     return files[0]
@@ -39,7 +48,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="4huong3lan", help="tên thư mục trong sumo/")
-    ap.add_argument("--mode", choices=["observe", "fixed", "fuzzy"], default="observe")
+    ap.add_argument("--mode", choices=["observe", "fixed", "fuzzy", "fuzzy_v3"], default="observe")
     ap.add_argument("--green", type=int, default=30)
     ap.add_argument("--yellow", type=int, default=3)
     ap.add_argument("--sensor-length", type=float, default=DEFAULT_SENSOR_LENGTH_METERS,
@@ -52,8 +61,9 @@ def main():
     config = find_config(args.scenario)
     os.makedirs(RESULTS_DIR, exist_ok=True)
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
+    safe_scenario = args.scenario.replace("/", "_").replace("\\", "_")
     tripinfo_path = os.path.join(
-        RESULTS_DIR, f"tripinfo_{args.scenario}_{args.mode}_{run_id}.xml")
+        RESULTS_DIR, f"tripinfo_{safe_scenario}_{args.mode}_{run_id}.xml")
 
     binary = sumolib.checkBinary("sumo" if args.nogui else "sumo-gui")
     cmd = [binary, "-c", config, "--step-length", str(STEP_LENGTH),
@@ -78,11 +88,16 @@ def main():
             print(f"\nĐã đặt: xanh {args.green} s, vàng {args.yellow} s\n")
             print_program(tls_id)
 
-        fuzzy_control = (
-            FuzzyPhaseController(tls_id, sensor_length_meters=args.sensor_length)
-            if args.mode == "fuzzy"
-            else None
-        )
+        if args.mode == "fuzzy_v3":
+            fuzzy_control = PeriodicFuzzyPhaseController(
+                tls_id, sensor_length_meters=args.sensor_length
+            )
+        elif args.mode == "fuzzy":
+            fuzzy_control = FuzzyPhaseController(
+                tls_id, sensor_length_meters=args.sensor_length
+            )
+        else:
+            fuzzy_control = None
         if fuzzy_control:
             fuzzy_control.apply_current_phase()
 
@@ -148,7 +163,7 @@ def main():
         evaluation_paths = evaluate_tripinfo(
             tripinfo_path=tripinfo_path,
             scenario=args.scenario,
-            controller={"observe": "sumo_default", "fixed": "fixed_time", "fuzzy": "fuzzy"}[args.mode],
+            controller={"observe": "sumo_default", "fixed": "fixed_time", "fuzzy": "fuzzy", "fuzzy_v3": "fuzzy_v3"}[args.mode],
             run_id=run_id,
             seed=args.seed,
             simulation_duration=sim_time,

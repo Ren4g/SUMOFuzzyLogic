@@ -112,6 +112,9 @@ class FuzzyPhaseController:
             for phase_index, segments in self.group_segments
         ]
         self.last_phase = None
+        self.active_group_index: int | None = None
+        self.phase_start_time: float | None = None
+        self.phase_durations: list[float] = []
 
         if self.verbose:
             sensor_desc = (
@@ -233,10 +236,28 @@ class FuzzyPhaseController:
         _, segments = self.group_segments[group_index]
         return count_halting_vehicles(segments, zone_length_meters=zone_length_meters)
 
+    def finalize_phase_durations(self, end_time: float | None = None) -> list[float]:
+        """Record any active main green phase at simulation end."""
+        if self.active_group_index is not None and self.phase_start_time is not None:
+            now = float(traci.simulation.getTime()) if end_time is None else float(end_time)
+            self.phase_durations.append(max(0.0, now - self.phase_start_time))
+            self.active_group_index = None
+            self.phase_start_time = None
+        return self.phase_durations
+
+    def mean_green_duration(self) -> float | None:
+        if not self.phase_durations:
+            return None
+        return sum(self.phase_durations) / len(self.phase_durations)
+
     def apply_current_phase(self) -> None:
         phase_index = traci.trafficlight.getPhase(self.tls_id)
         if phase_index == self.last_phase:
             return
+        now = float(traci.simulation.getTime())
+        if self.active_group_index is not None and self.phase_start_time is not None:
+            self.phase_durations.append(max(0.0, now - self.phase_start_time))
+
         self.last_phase = phase_index
 
         group_index = next(
@@ -245,7 +266,12 @@ class FuzzyPhaseController:
             None,
         )
         if group_index is None:
+            self.active_group_index = None
+            self.phase_start_time = None
             return
+
+        self.active_group_index = group_index
+        self.phase_start_time = now
 
         queues = [
             self.queue_for_group(idx, zone_length_meters=self.sensor_length_meters)
@@ -263,4 +289,108 @@ class FuzzyPhaseController:
             print(
                 f"Fuzzy pha {phase_index}: hàng chờ cảm biến nhóm này={own_queue}, "
                 f"nhóm kia={other_queue}, xanh={green_seconds:.2f}s"
+            )
+
+
+class PeriodicFuzzyPhaseController(FuzzyPhaseController):
+    """Bộ điều khiển pha mờ cập nhật định kỳ mỗi N giây trong pha xanh chính (V3)."""
+
+    def __init__(
+        self,
+        tls_id: str,
+        *,
+        sensor_length_meters: float | None = DEFAULT_SENSOR_LENGTH_METERS,
+        decision_interval_seconds: float = 5.0,
+        policy_fn: Callable[..., float] | None = None,
+        verbose: bool = True,
+    ):
+        interval = float(decision_interval_seconds)
+        if not math.isfinite(interval) or interval <= 0:
+            raise ValueError("decision_interval_seconds must be a positive finite number.")
+
+        super().__init__(
+            tls_id,
+            sensor_length_meters=sensor_length_meters,
+            verbose=verbose,
+        )
+        if policy_fn is None:
+            from fuzzy.fuzzy_v3.fuzzy_controller import fuzzy_green_time as v3_green_time
+
+            self.policy_fn: Callable[..., float] = v3_green_time
+        else:
+            self.policy_fn = policy_fn
+
+        self.decision_interval_seconds = interval
+        self.next_decision_elapsed: float | None = None
+
+    def _compute_target_green(
+        self, own_queue: int, other_queue: int, elapsed_green: float
+    ) -> float:
+        try:
+            green_seconds = self.policy_fn(
+                own_queue, other_queue, elapsed_green=elapsed_green
+            )
+        except TypeError:
+            green_seconds = self.policy_fn(own_queue, other_queue)
+
+        green_seconds = float(green_seconds)
+        if not math.isfinite(green_seconds):
+            raise RuntimeError("Fuzzy V3 controller returned a non-finite green time.")
+        return min(MAX_GREEN_SECONDS, max(MIN_GREEN_SECONDS, green_seconds))
+
+    def apply_current_phase(self) -> None:
+        now = float(traci.simulation.getTime())
+        phase_index = traci.trafficlight.getPhase(self.tls_id)
+
+        if phase_index != self.last_phase:
+            if self.active_group_index is not None and self.phase_start_time is not None:
+                self.phase_durations.append(now - self.phase_start_time)
+
+            self.last_phase = phase_index
+            group_index = next(
+                (
+                    index
+                    for index, (main_phase, _) in enumerate(self.groups)
+                    if main_phase == phase_index
+                ),
+                None,
+            )
+            if group_index is None:
+                self.active_group_index = None
+                self.phase_start_time = None
+                self.next_decision_elapsed = None
+                return
+
+            self.active_group_index = group_index
+            self.phase_start_time = now
+            self.next_decision_elapsed = self.decision_interval_seconds
+            elapsed = 0.0
+        else:
+            if (
+                self.active_group_index is None
+                or self.phase_start_time is None
+                or self.next_decision_elapsed is None
+            ):
+                return
+            elapsed = now - self.phase_start_time
+            if elapsed + 1e-9 < self.next_decision_elapsed:
+                return
+            while self.next_decision_elapsed <= elapsed + 1e-9:
+                self.next_decision_elapsed += self.decision_interval_seconds
+
+        queues = [
+            self.queue_for_group(idx, zone_length_meters=self.sensor_length_meters)
+            for idx in range(len(self.group_segments))
+        ]
+        own_queue = queues[self.active_group_index]
+        other_queue = queues[1 - self.active_group_index]
+        target_green = self._compute_target_green(own_queue, other_queue, elapsed)
+        remaining = max(0.0, target_green - elapsed)
+
+        traci.trafficlight.setPhaseDuration(self.tls_id, remaining)
+        if self.verbose:
+            print(
+                f"Fuzzy V3 pha {phase_index} (t+={elapsed:.1f}s): "
+                f"nhóm này={own_queue}, nhóm kia={other_queue}, "
+                f"mục tiêu={target_green:.2f}s, còn={remaining:.2f}s"
             )

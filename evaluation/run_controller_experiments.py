@@ -31,13 +31,17 @@ STRATEGIES = (
     "fuzzy_v2",
     "v2_no_normalization",
     "v2_no_empty_minimum",
+    "fuzzy_v3",
+    "v3_no_normalization",
+    "v3_no_empty_minimum",
+    "v3_no_activity_scaling",
 )
 FIELDS = (
     "scenario", "seed", "strategy", "status", "sim_time", "vehicle_count",
     "loaded_vehicles", "departed_vehicles", "uninserted_at_end",
     "max_waiting_to_insert", "avg_delay_time_loss", "avg_depart_delay",
     "max_depart_delay", "avg_waiting_time", "max_vehicle_waiting_time",
-    "max_direction_queue", "arrived", "pending", "error",
+    "max_direction_queue", "mean_green_duration", "arrived", "pending", "error",
 )
 
 
@@ -64,9 +68,14 @@ from control.control_traffic_light import set_fixed_timing  # noqa: E402
 from control.fuzzy_phase_controller import (  # noqa: E402
     DEFAULT_SENSOR_LENGTH_METERS,
     FuzzyPhaseController,
+    PeriodicFuzzyPhaseController,
     count_halting_vehicles,
 )
 from fuzzy.v1.fuzzy_controller import fuzzy_green_time as fuzzy_v1  # noqa: E402
+from fuzzy.fuzzy_v3.fuzzy_controller import (  # noqa: E402
+    DECISION_INTERVAL_SECONDS as V3_DECISION_INTERVAL,
+    fuzzy_green_time as fuzzy_v3,
+)
 from fuzzy.fuzzy_v2.fuzzy_controller import (  # noqa: E402
     ACTIVITY_QUEUE as V2_ACTIVITY_QUEUE,
     MAX_GREEN as V2_MAX_GREEN,
@@ -116,6 +125,39 @@ def v2_ablation_green(
     return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, green)))
 
 
+def v3_ablation_green(
+    own_queue: float,
+    other_queue: float,
+    *,
+    normalize_pair: bool = True,
+    empty_minimum: bool = True,
+    activity_scaling: bool = True,
+    elapsed_green: float = 0.0,
+) -> float:
+    """Run V3 with one selected behavior switched off for ablation."""
+    del elapsed_green
+    own = validate_queue(own_queue, "own_queue")
+    other = validate_queue(other_queue, "other_queue")
+
+    if normalize_pair:
+        own_input, other_input = normalize_queues(own, other)
+    else:
+        own_input, other_input = min(own, V2_QUEUE_MAX), min(other, V2_QUEUE_MAX)
+
+    raw_green = v2_mamdani(own_input, other_input)
+    if own == 0:
+        if empty_minimum:
+            return V2_MIN_GREEN
+        return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, raw_green)))
+
+    if not activity_scaling:
+        return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, raw_green)))
+
+    activity = min(own / V2_ACTIVITY_QUEUE, 1.0)
+    green = V2_MIN_GREEN + activity * (raw_green - V2_MIN_GREEN)
+    return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, green)))
+
+
 def policy_for(strategy: str):
     if strategy == "proportional":
         return proportional_green
@@ -130,6 +172,20 @@ def policy_for(strategy: str):
     if strategy == "v2_no_empty_minimum":
         return lambda own, other: v2_ablation_green(
             own, other, empty_minimum=False
+        )
+    if strategy == "fuzzy_v3":
+        return fuzzy_v3
+    if strategy == "v3_no_normalization":
+        return lambda own, other, elapsed_green=0.0: v3_ablation_green(
+            own, other, normalize_pair=False, elapsed_green=elapsed_green
+        )
+    if strategy == "v3_no_empty_minimum":
+        return lambda own, other, elapsed_green=0.0: v3_ablation_green(
+            own, other, empty_minimum=False, elapsed_green=elapsed_green
+        )
+    if strategy == "v3_no_activity_scaling":
+        return lambda own, other, elapsed_green=0.0: v3_ablation_green(
+            own, other, activity_scaling=False, elapsed_green=elapsed_green
         )
     return None
 
@@ -234,13 +290,23 @@ def run_one(
 
         # Use identical clearance timings in every strategy; only main green changes.
         set_fixed_timing(tls_id, green=FIXED_GREEN, yellow=YELLOW)
-        controller = FuzzyPhaseController(
-            tls_id, sensor_length_meters=sensor_length_meters, verbose=False
-        )
         policy = policy_for(strategy)
-        if policy is not None:
-            controller.fuzzy_green_time = policy
+        if strategy == "fuzzy_v3" or strategy.startswith("v3_"):
+            controller = PeriodicFuzzyPhaseController(
+                tls_id,
+                sensor_length_meters=sensor_length_meters,
+                decision_interval_seconds=V3_DECISION_INTERVAL,
+                policy_fn=policy,
+                verbose=False,
+            )
             controller.apply_current_phase()
+        else:
+            controller = FuzzyPhaseController(
+                tls_id, sensor_length_meters=sensor_length_meters, verbose=False
+            )
+            if policy is not None:
+                controller.fuzzy_green_time = policy
+                controller.apply_current_phase()
 
         lane_ids = sorted({lane for _, lanes in controller.groups for lane in lanes})
         for lane_id in lane_ids:
@@ -274,6 +340,8 @@ def run_one(
             sample_queues()
         pending = traci.simulation.getMinExpectedNumber()
         sim_time = traci.simulation.getTime()
+        controller.finalize_phase_durations(sim_time)
+        mean_green_duration = controller.mean_green_duration()
     finally:
         if started:
             traci.close()
@@ -303,6 +371,11 @@ def run_one(
         **metrics,
         **sum_metrics,
         "max_direction_queue": max_direction_queue,
+        "mean_green_duration": (
+            round(mean_green_duration, 4)
+            if mean_green_duration is not None
+            else (float(FIXED_GREEN) if strategy == "fixed" else math.nan)
+        ),
         "arrived": arrived,
         "pending": pending,
         "error": "",
@@ -333,7 +406,7 @@ def write_summary(rows: list[dict[str, str]], output: Path) -> None:
 
     metrics = (
         "avg_delay_time_loss", "avg_depart_delay", "max_vehicle_waiting_time",
-        "max_direction_queue", "avg_waiting_time",
+        "max_direction_queue", "avg_waiting_time", "mean_green_duration",
     )
     fields = ["scenario", "strategy", "seed_count"]
     for metric in metrics:
@@ -360,8 +433,13 @@ def write_paired_effects(rows: list[dict[str, str]], output: Path) -> None:
     }
     comparisons = (
         ("v1_vs_v2", "fuzzy_v1", "fuzzy_v2"),
+        ("v2_vs_v3", "fuzzy_v2", "fuzzy_v3"),
+
         ("normalization_contribution", "v2_no_normalization", "fuzzy_v2"),
         ("empty_minimum_contribution", "v2_no_empty_minimum", "fuzzy_v2"),
+        ("v3_normalization_contribution", "v3_no_normalization", "fuzzy_v3"),
+        ("v3_empty_minimum_contribution", "v3_no_empty_minimum", "fuzzy_v3"),
+        ("v3_activity_scaling_contribution", "v3_no_activity_scaling", "fuzzy_v3"),
     )
     metrics = (
         "avg_delay_time_loss", "max_vehicle_waiting_time", "max_direction_queue",
