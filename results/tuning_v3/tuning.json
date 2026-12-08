@@ -1,0 +1,56 @@
+{
+  "created_utc": "2026-12-07T06:43:24.058317+00:00",
+  "manifest": "scenario_manifest.json",
+  "train_scenarios": [
+    "scenarios_v2/K01_canbang_50_50_thua",
+    "scenarios_v2/K03_canbang_50_50_satnguong",
+    "scenarios_v2/K05_lechvua_70_30_vua",
+    "scenarios_v2/K07_lechmanh_85_15_satnguong",
+    "scenarios_v2/K09_daochieu_70_30_vua",
+    "scenarios_v2/K11_dotbien_trucchinh_70_30_vua"
+  ],
+  "tuning_seeds_by_scenario": {
+    "scenarios_v2/K01_canbang_50_50_thua": [
+      1,
+      2,
+      3
+    ],
+    "scenarios_v2/K03_canbang_50_50_satnguong": [
+      1,
+      2,
+      3
+    ],
+    "scenarios_v2/K05_lechvua_70_30_vua": [
+      1,
+      2,
+      3
+    ],
+    "scenarios_v2/K07_lechmanh_85_15_satnguong": [
+      1,
+      2,
+      3
+    ],
+    "scenarios_v2/K09_daochieu_70_30_vua": [
+      1,
+      2,
+      3
+    ],
+    "scenarios_v2/K11_dotbien_trucchinh_70_30_vua": [
+      1,
+      2,
+      3
+    ]
+  },
+  "decision_intervals_seconds": [
+    2.0,
+    3.0,
+    5.0,
+    8.0,
+    10.0
+  ],
+  "workers": 8,
+  "sensor_length_meters": 80.0,
+  "selection_metric": "minimum mean avg_delay_time_loss (SUMO tripinfo timeLoss)",
+  "selected_interval_seconds": 2.0,
+  "selected_mean_avg_delay_time_loss": 21.87528182879764
+}

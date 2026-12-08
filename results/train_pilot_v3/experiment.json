@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-06T07:07:34.765916+00:00",
+  "created_utc": "2026-12-07T06:35:58.632897+00:00",
   "scenarios": [
     "scenarios_v2/K01_canbang_50_50_thua",
     "scenarios_v2/K03_canbang_50_50_satnguong",
@@ -28,6 +28,7 @@
   "all_red_seconds": 2,
   "step_length_seconds": 1.0,
   "sensor_length_meters": 80.0,
+  "v3_decision_interval_seconds": null,
   "fuzzy_queue_universe": [
     0.0,
     60.0

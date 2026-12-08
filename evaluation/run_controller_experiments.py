@@ -251,6 +251,7 @@ def run_one(
     strategy: str,
     output: Path,
     sensor_length_meters: float = DEFAULT_SENSOR_LENGTH_METERS,
+    v3_decision_interval_seconds: float | None = None,
 ) -> dict:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -292,7 +293,11 @@ def run_one(
             controller = PeriodicFuzzyPhaseController(
                 tls_id,
                 sensor_length_meters=sensor_length_meters,
-                decision_interval_seconds=V3_DECISION_INTERVAL,
+                decision_interval_seconds=(
+                    V3_DECISION_INTERVAL
+                    if v3_decision_interval_seconds is None
+                    else v3_decision_interval_seconds
+                ),
                 policy_fn=policy,
                 verbose=False,
             )
@@ -503,6 +508,10 @@ def main() -> int:
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES, default=list(STRATEGIES))
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--sensor-length", type=float, default=DEFAULT_SENSOR_LENGTH_METERS)
+    parser.add_argument(
+        "--v3-decision-interval", type=float, default=None,
+        help="Override the V3 decision interval in seconds; default uses the controller setting.",
+    )
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
     if args.workers < 1:
@@ -535,6 +544,7 @@ def main() -> int:
         "all_red_seconds": 2,
         "step_length_seconds": STEP_LENGTH,
         "sensor_length_meters": args.sensor_length,
+        "v3_decision_interval_seconds": args.v3_decision_interval,
         "fuzzy_queue_universe": [0.0, V2_QUEUE_MAX],
         "fuzzy_membership_knots": {
             "Low": [0, 0, 12],
@@ -578,7 +588,10 @@ def main() -> int:
     complete_count = 0
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = {
-            pool.submit(run_one, scenario, seed, strategy, output, args.sensor_length):
+            pool.submit(
+                run_one, scenario, seed, strategy, output, args.sensor_length,
+                args.v3_decision_interval,
+            ):
             (scenario, seed, strategy)
             for scenario, seed, strategy in tasks
         }
