@@ -11,6 +11,7 @@ import os
 import shutil
 import statistics
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -32,6 +33,7 @@ STRATEGIES = (
     "v2_no_normalization",
     "v2_no_empty_minimum",
     "fuzzy_v3",
+    "fuzzy_v3_ga",
     "v3_no_normalization",
     "v3_no_empty_minimum",
 )
@@ -159,7 +161,7 @@ def v3_ablation_green(
     return float(min(V2_MAX_GREEN, max(V2_MIN_GREEN, green)))
 
 
-def policy_for(strategy: str):
+def policy_for(strategy: str, ga_params: dict | None = None):
     if strategy == "proportional":
         return proportional_green
     if strategy == "fuzzy_v1":
@@ -176,6 +178,12 @@ def policy_for(strategy: str):
         )
     if strategy == "fuzzy_v3":
         return fuzzy_v3
+    if strategy == "fuzzy_v3_ga":
+        if not ga_params:
+            raise ValueError("fuzzy_v3_ga requires --ga-params-file with parameters.")
+        return lambda own, other, elapsed_green=0.0: fuzzy_v3(
+            own, other, elapsed_green=elapsed_green, params=ga_params
+        )
     if strategy == "v3_no_normalization":
         return lambda own, other, elapsed_green=0.0: v3_ablation_green(
             own, other, normalize_pair=False, elapsed_green=elapsed_green
@@ -191,13 +199,22 @@ def resolve_scenario_config(scenario: str) -> Path:
     as_path = Path(scenario)
     if as_path.is_file() and as_path.suffix == ".sumocfg":
         return as_path
-    cfg_candidate = ROOT / "sumo" / f"{scenario}.sumocfg"
-    if cfg_candidate.is_file():
-        return cfg_candidate
-    scenario_dir = ROOT / "sumo" / scenario
+    scenario_path = Path(scenario)
+    candidates = [
+        ROOT / "sumo" / f"{scenario}.sumocfg",
+        ROOT / "sumo" / scenario_path / f"{scenario_path.name}.sumocfg",
+        ROOT / "sumo" / "scenarios_v2" / f"{scenario_path.name}.sumocfg",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    scenario_dir = ROOT / "sumo" / scenario_path
     configs = sorted(scenario_dir.glob("*.sumocfg"))
     if len(configs) != 1:
-        raise RuntimeError(f"Expected one .sumocfg for {scenario!r}, found {len(configs)}")
+        raise RuntimeError(
+            f"Expected one .sumocfg for {scenario!r}; checked {candidates} "
+            f"and found {len(configs)} in {scenario_dir}"
+        )
     return configs[0]
 
 
@@ -252,6 +269,7 @@ def run_one(
     output: Path,
     sensor_length_meters: float = DEFAULT_SENSOR_LENGTH_METERS,
     v3_decision_interval_seconds: float | None = None,
+    ga_params: dict | None = None,
 ) -> dict:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -260,8 +278,41 @@ def run_one(
     config_path = resolve_scenario_config(scenario)
 
     safe_name = scenario.replace("/", "_").replace("\\", "_")
-    tripinfo_path = output / f"_tripinfo_{safe_name}_{strategy}_{seed}.xml"
-    summary_path = output / f"_summary_{safe_name}_{strategy}_{seed}.xml"
+    output.mkdir(parents=True, exist_ok=True)
+    temp_output_dir = Path(tempfile.mkdtemp(prefix="controller_run_", dir=output))
+    tripinfo_path = temp_output_dir / f"_tripinfo_{safe_name}_{strategy}_{seed}.xml"
+    summary_path = temp_output_dir / f"_summary_{safe_name}_{strategy}_{seed}.xml"
+
+    def cleanup_temp_xml() -> None:
+        # TraCI is closed before this is called; brief retries cover Windows handle release.
+        cleanup_error = None
+        for path in (tripinfo_path, summary_path):
+            for attempt in range(8):
+                try:
+                    path.unlink(missing_ok=True)
+                    break
+                except PermissionError:
+                    if attempt == 7:
+                        cleanup_error = cleanup_error or PermissionError(
+                            f"Could not remove temporary SUMO output: {path}"
+                        )
+                        break
+                    time.sleep(0.1)
+        for attempt in range(8):
+            try:
+                temp_output_dir.rmdir()
+                break
+            except FileNotFoundError:
+                break
+            except PermissionError:
+                if attempt == 7:
+                    cleanup_error = cleanup_error or PermissionError(
+                        f"Could not remove temporary SUMO output directory: {temp_output_dir}"
+                    )
+                    break
+                time.sleep(0.1)
+        if cleanup_error is not None:
+            raise cleanup_error
     command = [
         sumolib.checkBinary("sumo"), "-c", str(config_path),
         "--step-length", str(STEP_LENGTH),
@@ -288,8 +339,8 @@ def run_one(
 
         # Use identical clearance timings in every strategy; only main green changes.
         set_fixed_timing(tls_id, green=FIXED_GREEN, yellow=YELLOW)
-        policy = policy_for(strategy)
-        if strategy == "fuzzy_v3" or strategy.startswith("v3_"):
+        policy = policy_for(strategy, ga_params)
+        if strategy in ("fuzzy_v3", "fuzzy_v3_ga") or strategy.startswith("v3_"):
             controller = PeriodicFuzzyPhaseController(
                 tls_id,
                 sensor_length_meters=sensor_length_meters,
@@ -345,43 +396,48 @@ def run_one(
         controller.finalize_phase_durations(sim_time)
         mean_green_duration = controller.mean_green_duration()
     finally:
-        if started:
-            traci.close()
+        try:
+            if started:
+                traci.close()
+        finally:
+            if sys.exc_info()[0] is not None:
+                cleanup_temp_xml()
 
-    metrics = tripinfo_metrics(tripinfo_path) if tripinfo_path.exists() else {
-        "vehicle_count": 0,
-        "avg_delay_time_loss": math.nan,
-        "avg_depart_delay": math.nan,
-        "max_depart_delay": math.nan,
-        "avg_waiting_time": math.nan,
-        "max_vehicle_waiting_time": math.nan,
-    }
-    sum_metrics = summary_metrics(summary_path) if summary_path.exists() else {
-        "loaded_vehicles": 0,
-        "departed_vehicles": 0,
-        "uninserted_at_end": 0,
-        "max_waiting_to_insert": 0,
-    }
-    tripinfo_path.unlink(missing_ok=True)
-    summary_path.unlink(missing_ok=True)
-    return {
-        "scenario": scenario,
-        "seed": seed,
-        "strategy": strategy,
-        "status": "completed" if pending == 0 else "incomplete",
-        "sim_time": round(sim_time, 2),
-        **metrics,
-        **sum_metrics,
-        "max_direction_queue": max_direction_queue,
-        "mean_green_duration": (
-            round(mean_green_duration, 4)
-            if mean_green_duration is not None
-            else (float(FIXED_GREEN) if strategy == "fixed" else math.nan)
-        ),
-        "arrived": arrived,
-        "pending": pending,
-        "error": "",
-    }
+    try:
+        metrics = tripinfo_metrics(tripinfo_path) if tripinfo_path.exists() else {
+            "vehicle_count": 0,
+            "avg_delay_time_loss": math.nan,
+            "avg_depart_delay": math.nan,
+            "max_depart_delay": math.nan,
+            "avg_waiting_time": math.nan,
+            "max_vehicle_waiting_time": math.nan,
+        }
+        sum_metrics = summary_metrics(summary_path) if summary_path.exists() else {
+            "loaded_vehicles": 0,
+            "departed_vehicles": 0,
+            "uninserted_at_end": 0,
+            "max_waiting_to_insert": 0,
+        }
+        return {
+            "scenario": scenario,
+            "seed": seed,
+            "strategy": strategy,
+            "status": "completed" if pending == 0 else "incomplete",
+            "sim_time": round(sim_time, 2),
+            **metrics,
+            **sum_metrics,
+            "max_direction_queue": max_direction_queue,
+            "mean_green_duration": (
+                round(mean_green_duration, 4)
+                if mean_green_duration is not None
+                else (float(FIXED_GREEN) if strategy == "fixed" else math.nan)
+            ),
+            "arrived": arrived,
+            "pending": pending,
+            "error": "",
+        }
+    finally:
+        cleanup_temp_xml()
 
 
 def load_rows(path: Path) -> list[dict[str, str]]:
@@ -512,8 +568,19 @@ def main() -> int:
         "--v3-decision-interval", type=float, default=None,
         help="Override the V3 decision interval in seconds; default uses the controller setting.",
     )
+    parser.add_argument("--ga-params-file", type=Path, default=None,
+                        help="JSON parameter file required by fuzzy_v3_ga.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
+    ga_params = None
+    if "fuzzy_v3_ga" in args.strategies:
+        if args.ga_params_file is None:
+            parser.error("--ga-params-file is required with fuzzy_v3_ga")
+        ga_path = args.ga_params_file if args.ga_params_file.is_absolute() else ROOT / args.ga_params_file
+        try:
+            ga_params = json.loads(ga_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            parser.error(f"Cannot read GA params JSON: {error}")
     if args.workers < 1:
         parser.error("--workers must be at least 1")
 
@@ -545,6 +612,8 @@ def main() -> int:
         "step_length_seconds": STEP_LENGTH,
         "sensor_length_meters": args.sensor_length,
         "v3_decision_interval_seconds": args.v3_decision_interval,
+        "ga_params_file": str(args.ga_params_file) if args.ga_params_file else None,
+        "ga_params": ga_params,
         "fuzzy_queue_universe": [0.0, V2_QUEUE_MAX],
         "fuzzy_membership_knots": {
             "Low": [0, 0, 12],
@@ -590,7 +659,7 @@ def main() -> int:
         futures = {
             pool.submit(
                 run_one, scenario, seed, strategy, output, args.sensor_length,
-                args.v3_decision_interval,
+                args.v3_decision_interval, ga_params,
             ):
             (scenario, seed, strategy)
             for scenario, seed, strategy in tasks

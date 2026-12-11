@@ -30,6 +30,7 @@ def fuzzy_green_time(
     own_wait: float = 0.0,
     other_wait: float = 0.0,
     elapsed_green: float = 0.0,
+    *, params: dict | None = None,
 ) -> float:
     """Compute target total green time [10, 60] for the active phase.
 
@@ -48,11 +49,17 @@ def fuzzy_green_time(
     other = validate_queue(other_queue, "other_queue")
 
     if elapsed == 0.0:
-        return float(v2_fuzzy_green_time(own, other, own_wait, other_wait))
+        return float(v2_fuzzy_green_time(own, other, own_wait, other_wait, params=params))
 
     if own == 0:
         return MIN_GREEN
 
     own_input, other_input = normalize_queues(own, other)
-    raw_green = v2_mamdani(own_input, other_input)
+    if params:
+        from fuzzy.fuzzy_v2.fuzzy_controller import _mamdani
+        import json
+        key = json.dumps(params, sort_keys=True, separators=(",", ":"))
+        raw_green = _mamdani(own_input, other_input, key)
+    else:
+        raw_green = v2_mamdani(own_input, other_input)
     return float(min(MAX_GREEN, max(MIN_GREEN, raw_green)))
