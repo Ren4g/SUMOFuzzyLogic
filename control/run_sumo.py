@@ -53,6 +53,9 @@ def main():
     ap.add_argument("--yellow", type=int, default=3)
     ap.add_argument("--sensor-length", type=float, default=DEFAULT_SENSOR_LENGTH_METERS,
                     help="chiều dài vùng cảm biến từ vạch dừng (m), mặc định 80")
+    ap.add_argument("--v3-decision-interval", type=float, default=5.0)
+    ap.add_argument("--ga-params-file", default=None,
+                    help="JSON membership parameters produced by tune_fuzzy_ga.py")
     ap.add_argument("--seed", type=int, default=1, help="SUMO random seed for reproducible comparisons")
     ap.add_argument("--print-every", type=float, default=10, help="giây mô phỏng")
     ap.add_argument("--nogui", action="store_true")
@@ -89,8 +92,19 @@ def main():
             print_program(tls_id)
 
         if args.mode == "fuzzy_v3":
+            policy_fn = None
+            if args.ga_params_file:
+                import json
+                from fuzzy.fuzzy_v3.fuzzy_controller import fuzzy_green_time
+                with open(args.ga_params_file, encoding="utf-8") as params_file:
+                    ga_params = json.load(params_file)
+                policy_fn = lambda own, other, elapsed_green=0.0: fuzzy_green_time(
+                    own, other, elapsed_green=elapsed_green, params=ga_params
+                )
             fuzzy_control = PeriodicFuzzyPhaseController(
-                tls_id, sensor_length_meters=args.sensor_length
+                tls_id, sensor_length_meters=args.sensor_length,
+                decision_interval_seconds=args.v3_decision_interval,
+                policy_fn=policy_fn,
             )
         elif args.mode == "fuzzy":
             fuzzy_control = FuzzyPhaseController(
