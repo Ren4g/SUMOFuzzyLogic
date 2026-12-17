@@ -102,38 +102,44 @@ class Launcher(tk.Tk):
         ttk.Radiobutton(frm, text="Điều khiển fuzzy", value="fuzzy",
                         variable=self.var_mode, command=self._on_mode_change
                         ).grid(row=3, column=1, columnspan=2, sticky="w", **pad)
-        ttk.Radiobutton(frm, text="Điều khiển fuzzy V3 (mỗi 5s)", value="fuzzy_v3",
+        ttk.Radiobutton(frm, text="Điều khiển fuzzy V3 (mỗi 2s)", value="fuzzy_v3_2s",
                         variable=self.var_mode, command=self._on_mode_change
                         ).grid(row=4, column=1, columnspan=2, sticky="w", **pad)
+        ttk.Radiobutton(frm, text="Điều khiển fuzzy V3 (mỗi 5s)", value="fuzzy_v3_5s",
+                        variable=self.var_mode, command=self._on_mode_change
+                        ).grid(row=5, column=1, columnspan=2, sticky="w", **pad)
+        ttk.Radiobutton(frm, text="Điều khiển fuzzy V3 (GA tinh chỉnh)", value="fuzzy_v3_ga",
+                        variable=self.var_mode, command=self._on_mode_change
+                        ).grid(row=6, column=1, columnspan=2, sticky="w", **pad)
 
-        ttk.Label(frm, text="Đèn xanh (s):").grid(row=5, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="Đèn xanh (s):").grid(row=7, column=0, sticky="w", **pad)
         self.sp_green = ttk.Spinbox(frm, from_=5, to=120, textvariable=self.var_green, width=6)
-        self.sp_green.grid(row=5, column=1, sticky="w", **pad)
+        self.sp_green.grid(row=7, column=1, sticky="w", **pad)
 
-        ttk.Label(frm, text="Đèn vàng (s):").grid(row=6, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="Đèn vàng (s):").grid(row=8, column=0, sticky="w", **pad)
         self.sp_yellow = ttk.Spinbox(frm, from_=1, to=10, textvariable=self.var_yellow, width=6)
-        self.sp_yellow.grid(row=6, column=1, sticky="w", **pad)
+        self.sp_yellow.grid(row=8, column=1, sticky="w", **pad)
 
-        ttk.Label(frm, text="Seed SUMO:").grid(row=7, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="Seed SUMO:").grid(row=9, column=0, sticky="w", **pad)
         self.sp_seed = ttk.Spinbox(frm, from_=0, to=99999999, textvariable=self.var_seed, width=10
-                    ).grid(row=7, column=1, sticky="w", **pad)
+                    ).grid(row=9, column=1, sticky="w", **pad)
 
-        ttk.Label(frm, text="In chi tiết mỗi (s), 0 = tắt:").grid(row=8, column=0, sticky="w", **pad)
+        ttk.Label(frm, text="In chi tiết mỗi (s), 0 = tắt:").grid(row=10, column=0, sticky="w", **pad)
         self.sp_print = ttk.Spinbox(frm, from_=0, to=300, textvariable=self.var_print, width=6
-                    ).grid(row=8, column=1, sticky="w", **pad)
+                    ).grid(row=10, column=1, sticky="w", **pad)
 
         ttk.Checkbutton(frm, text="Chạy không GUI (nhanh hơn)", variable=self.var_nogui
-                        ).grid(row=9, column=0, columnspan=3, sticky="w", **pad)
+                        ).grid(row=11, column=0, columnspan=3, sticky="w", **pad)
 
         btns = ttk.Frame(frm)
-        btns.grid(row=10, column=0, columnspan=3, pady=8)
+        btns.grid(row=12, column=0, columnspan=3, pady=8)
         self.btn_run = ttk.Button(btns, text="Chạy", command=self._run)
         self.btn_run.pack(side="left", padx=4)
         self.btn_stop = ttk.Button(btns, text="Dừng", command=self._stop, state="disabled")
         self.btn_stop.pack(side="left", padx=4)
 
         self.log = tk.Text(frm, width=80, height=16, state="disabled", wrap="none")
-        self.log.grid(row=11, column=0, columnspan=3, padx=8, pady=4)
+        self.log.grid(row=13, column=0, columnspan=3, padx=8, pady=4)
 
     def _on_mode_change(self):
         state = "normal" if self.var_mode.get() == "fixed" else "disabled"
@@ -171,13 +177,21 @@ class Launcher(tk.Tk):
             return
 
         save_settings(s)
+        v3_modes = ("fuzzy_v3_2s", "fuzzy_v3_5s", "fuzzy_v3_ga")
+        runner_mode = "fuzzy_v3" if s["mode"] in v3_modes else s["mode"]
         cmd = [sys.executable, "-u", RUN_SCRIPT,
                "--scenario", s["scenario"],
-               "--mode", s["mode"],
+               "--mode", runner_mode,
                "--green", str(s["green"]),
                "--yellow", str(s["yellow"]),
                "--seed", str(s["seed"]),
                "--print-every", str(s["print_every"])]
+        if s["mode"] in v3_modes:
+            interval = "5" if s["mode"] == "fuzzy_v3_5s" else "2"
+            cmd += ["--v3-decision-interval", interval]
+        if s["mode"] == "fuzzy_v3_ga":
+            cmd += ["--ga-params-file", os.path.join(PROJECT_DIR, "results", "v3",
+                    "04_optimize_v3_ga_membership", "best_params.json")]
         if s["nogui"]:
             cmd.append("--nogui")
 

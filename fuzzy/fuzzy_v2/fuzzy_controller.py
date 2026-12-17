@@ -23,9 +23,21 @@ RULES = [
 ]
 
 
-def build_controller():
+DEFAULT_MEMBERSHIP_PARAMS = {
+    "input_low": [0.0, 0.0, 12.0],
+    "input_medium": [0.0, 12.0, 28.0],
+    "input_high": [12.0, 28.0, 60.0, 60.0],
+    "output_short": [10.0, 10.0, 35.0],
+    "output_medium": [10.0, 35.0, 60.0],
+    "output_long": [35.0, 60.0, 60.0],
+    "activity_queue": 12.0,
+}
+
+
+def build_controller(params=None):
     """Xây dựng bộ điều khiển Mamdani trên thang hàng chờ [0, 60]."""
 
+    params = {**DEFAULT_MEMBERSHIP_PARAMS, **(params or {})}
     # Miền giá trị của biến.
     queue_universe = np.linspace(0, QUEUE_MAX, 601)
     time_universe = np.linspace(10, 60, 501)
@@ -40,26 +52,14 @@ def build_controller():
 
     # Hai đầu vào dùng cùng thiết kế hàm thuộc (Phương án 1 theo phân bố TRAIN, L=80 m).
     for variable in (ns_queue, ew_queue):
-        variable["Low"] = fuzz.trimf(
-            variable.universe, [0, 0, 12]
-        )
-        variable["Medium"] = fuzz.trimf(
-            variable.universe, [0, 12, 28]
-        )
-        variable["High"] = fuzz.trapmf(
-            variable.universe, [12, 28, QUEUE_MAX, QUEUE_MAX]
-        )
+        variable["Low"] = fuzz.trimf(variable.universe, params["input_low"])
+        variable["Medium"] = fuzz.trimf(variable.universe, params["input_medium"])
+        variable["High"] = fuzz.trapmf(variable.universe, params["input_high"])
 
     # Hàm thuộc đầu ra.
-    green_time["Short"] = fuzz.trimf(
-        green_time.universe, [10, 10, 35]
-    )
-    green_time["Medium"] = fuzz.trimf(
-        green_time.universe, [10, 35, 60]
-    )
-    green_time["Long"] = fuzz.trimf(
-        green_time.universe, [35, 60, 60]
-    )
+    green_time["Short"] = fuzz.trimf(green_time.universe, params["output_short"])
+    green_time["Medium"] = fuzz.trimf(green_time.universe, params["output_medium"])
+    green_time["Long"] = fuzz.trimf(green_time.universe, params["output_long"])
 
     # Tái sử dụng đúng 9 luật.
     rules = []
@@ -108,10 +108,20 @@ def normalize_queues(ns_queue, ew_queue):
     return ns * scale, ew * scale
 
 
+@lru_cache(maxsize=32)
+def _controller_for_params(params_json: str):
+    return build_controller(json.loads(params_json))
+
+
+import json
+
+
 @lru_cache(maxsize=4096)
-def _mamdani(normalized_ns: float, normalized_ew: float) -> float:
+def _mamdani(normalized_ns: float, normalized_ew: float, params_json: str = "") -> float:
     """Lõi 9 luật Mamdani trên thang [0, 60]; nhớ tối đa 4096 cặp để giảm tính lặp."""
-    simulation = ctrl.ControlSystemSimulation(CONTROLLER, cache=False)
+    simulation = ctrl.ControlSystemSimulation(
+        CONTROLLER if not params_json else _controller_for_params(params_json), cache=False
+    )
     simulation.input["ns_queue"] = normalized_ns
     simulation.input["ew_queue"] = normalized_ew
     simulation.compute()
@@ -123,6 +133,7 @@ def fuzzy_green_time(
     ew_queue: float,
     own_wait: float = 0.0,
     other_wait: float = 0.0,
+    *, params: dict | None = None,
 ) -> float:
     """Trả về số giây xanh cho hướng của tham số THỨ NHẤT.
 
@@ -141,10 +152,12 @@ def fuzzy_green_time(
         return MIN_GREEN
 
     normalized_ns, normalized_ew = normalize_queues(ns, ew)
-    raw_green = _mamdani(normalized_ns, normalized_ew)
+    params = params or {}
+    params_json = json.dumps(params, sort_keys=True, separators=(",", ":")) if params else ""
+    raw_green = _mamdani(normalized_ns, normalized_ew, params_json)
 
     # Giảm xanh khi ít xe; vẫn giữ tác động của lõi fuzzy.
-    activity = min(ns / ACTIVITY_QUEUE, 1.0)
+    activity = min(ns / float(params.get("activity_queue", ACTIVITY_QUEUE)), 1.0)
     green = MIN_GREEN + activity * (raw_green - MIN_GREEN)
 
     # Chỉ có tác dụng nếu chương trình tích hợp truyền thời gian chờ.

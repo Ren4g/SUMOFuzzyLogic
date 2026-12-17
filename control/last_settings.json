@@ -1,6 +1,6 @@
 {
-  "scenario": "fuzzy_adaptive_demo",
-  "mode": "fuzzy",
+  "scenario": "scenarios_v2/K13_lechvua_70_30_quatai",
+  "mode": "observe",
   "green": 3,
   "yellow": 3,
   "seed": 1,

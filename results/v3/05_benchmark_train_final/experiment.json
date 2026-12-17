@@ -1,0 +1,99 @@
+{
+  "created_utc": "2026-12-10T14:22:30.905812+00:00",
+  "scenarios": [
+    "scenarios_v2/K01_canbang_50_50_thua",
+    "scenarios_v2/K03_canbang_50_50_satnguong",
+    "scenarios_v2/K05_lechvua_70_30_vua",
+    "scenarios_v2/K07_lechmanh_85_15_satnguong",
+    "scenarios_v2/K09_daochieu_70_30_vua",
+    "scenarios_v2/K11_dotbien_trucchinh_70_30_vua"
+  ],
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "strategies": [
+    "fixed",
+    "proportional",
+    "fuzzy_v1",
+    "fuzzy_v2",
+    "fuzzy_v3",
+    "fuzzy_v3_ga"
+  ],
+  "workers": 8,
+  "fixed_green_seconds": 30,
+  "yellow_seconds": 3,
+  "all_red_seconds": 2,
+  "step_length_seconds": 1.0,
+  "sensor_length_meters": 80.0,
+  "v3_decision_interval_seconds": 2.0,
+  "ga_params_file": "results\\ga_v3\\best_params.json",
+  "ga_params": {
+    "input_low": [
+      0.0,
+      0.0,
+      14.537936326281455
+    ],
+    "input_medium": [
+      0.0,
+      14.537936326281455,
+      18
+    ],
+    "input_high": [
+      16.209986819250908,
+      34.710053037716165,
+      60.0,
+      60.0
+    ],
+    "output_short": [
+      10.0,
+      10.0,
+      19.277113907418784
+    ],
+    "output_medium": [
+      10.0,
+      45.729033389955255,
+      60.0
+    ],
+    "output_long": [
+      46.59737918993343,
+      60.0,
+      60.0
+    ],
+    "activity_queue": 14.135363537831182,
+    "fitness_avg_delay_time_loss": 21.20343245622184,
+    "v3_decision_interval": 2.0,
+    "sensor_length": 80.0
+  },
+  "fuzzy_queue_universe": [
+    0.0,
+    60.0
+  ],
+  "fuzzy_membership_knots": {
+    "Low": [
+      0,
+      0,
+      12
+    ],
+    "Medium": [
+      0,
+      12,
+      28
+    ],
+    "High": [
+      12,
+      28,
+      60,
+      60
+    ]
+  },
+  "v2_activity_queue": 12.0,
+  "queue_sampling_interval_seconds": 1.0,
+  "max_sim_time_seconds": 15000,
+  "proportional_formula": "clamp(10, 60, 60 * own_queue / (own_queue + other_queue)); 10 when both queues are zero",
+  "average_delay_metric": "mean SUMO tripinfo timeLoss over completed trips",
+  "depart_delay_metric": "mean SUMO tripinfo departDelay over completed trips",
+  "max_wait_metric": "maximum SUMO tripinfo waitingTime over completed trips",
+  "max_queue_metric": "maximum sum of halting vehicles over the full approach of either dominant phase (zone_length_meters=None via count_halting_vehicles), sampled every simulation step (short junction fragments plus upstream approach lanes); controller input uses L=80.0 m"
+}

@@ -15,6 +15,7 @@ from fuzzy.fuzzy_v2.fuzzy_controller import (
     MAX_GREEN,
     MIN_GREEN,
     QUEUE_MAX,
+    _mamdani as v2_mamdani,
     fuzzy_green_time as v2_fuzzy_green_time,
     normalize_queues,
     validate_queue,
@@ -29,12 +30,16 @@ def fuzzy_green_time(
     own_wait: float = 0.0,
     other_wait: float = 0.0,
     elapsed_green: float = 0.0,
+    *, params: dict | None = None,
 ) -> float:
     """Compute target total green time [10, 60] for the active phase.
 
-    Inherits V2's Mamdani core, pair normalization, and activity scaling.
-    ``elapsed_green`` is validated and accepted for periodic control / future
-    V3 extensions without altering V2's untuned baseline mapping.
+    At phase start (``elapsed_green == 0``), inherits V2 directly (including
+    ``ACTIVITY_QUEUE`` scaling). During an active green phase
+    (``elapsed_green > 0``), vehicles accelerate through the intersection so
+    halting count ``own_queue`` drops quickly even while a platoon is clearing;
+    disabling ``activity_scaling`` for ``own_queue > 0`` prevents premature
+    green cutoff while still returning ``MIN_GREEN`` when ``own_queue == 0``.
     """
     elapsed = float(elapsed_green)
     if not math.isfinite(elapsed) or elapsed < 0:
@@ -42,4 +47,19 @@ def fuzzy_green_time(
 
     own = validate_queue(own_queue, "own_queue")
     other = validate_queue(other_queue, "other_queue")
-    return float(v2_fuzzy_green_time(own, other, own_wait, other_wait))
+
+    if elapsed == 0.0:
+        return float(v2_fuzzy_green_time(own, other, own_wait, other_wait, params=params))
+
+    if own == 0:
+        return MIN_GREEN
+
+    own_input, other_input = normalize_queues(own, other)
+    if params:
+        from fuzzy.fuzzy_v2.fuzzy_controller import _mamdani
+        import json
+        key = json.dumps(params, sort_keys=True, separators=(",", ":"))
+        raw_green = _mamdani(own_input, other_input, key)
+    else:
+        raw_green = v2_mamdani(own_input, other_input)
+    return float(min(MAX_GREEN, max(MIN_GREEN, raw_green)))
